@@ -79,12 +79,22 @@ func main() {
 		appMenu = menu.NewMenuFromItems(menu.AppMenu(), menu.EditMenu())
 	}
 
+	// On Linux, Wails turns a zero max size into the size of the monitor the
+	// window was created on, so maximising on a larger monitor (e.g. under
+	// WSLg) leaves it pinned to the top-left corner at the smaller size.
+	var maxWidth, maxHeight int
+	if runtime.GOOS == "linux" {
+		maxWidth, maxHeight = 16384, 16384
+	}
+
 	err := wails.Run(&options.App{
 		Title:            "Hiedra",
 		Width:            1400,
 		Height:           900,
 		MinWidth:         800,
 		MinHeight:        500,
+		MaxWidth:         maxWidth,
+		MaxHeight:        maxHeight,
 		AssetServer:      &assetserver.Options{Assets: assets},
 		BackgroundColour: &options.RGBA{R: 30, G: 33, B: 41, A: 255},
 		OnStartup:        app.startup,
