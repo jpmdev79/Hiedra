@@ -99,6 +99,8 @@ const es: Record<string, string> = {
   'Remote branches': 'Ramas remotas',
   'Tags': 'Tags',
   'Filter files': 'Filtrar ficheros',
+  'Hide file tree': 'Ocultar árbol de ficheros',
+  'Show file tree': 'Mostrar árbol de ficheros',
   'Clear': 'Limpiar',
   'The repository has no commits yet.': 'El repositorio aún no tiene commits.',
   'No files match': 'Ningún fichero coincide',

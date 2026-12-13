@@ -20,6 +20,7 @@
     fetch: 'M12 3v12M7 10l5 5 5-5M5 21h14',
     up: 'M12 19V5M6 11l6-6 6 6',
     down: 'M12 5v14M6 13l6 6 6-6',
+    panel: 'M4 4h16v16H4zM9 4v16',
     folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
     file: 'M14 3H6v18h12V7zM14 3v4h4',
     history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3',

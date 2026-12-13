@@ -48,11 +48,17 @@ export const prefs = $state({
   console: loadNum('console', 220),
   fhTree: loadNum('fhTree', 260), // file history: tree and commit list
   fhLog: loadNum('fhLog', 340),
+  fhTreeHidden: load('fhTreeHidden', false),
 })
 
 export function setSplitDiff(v: boolean) {
   prefs.splitDiff = v
   save('splitDiff', v ? '1' : '0')
+}
+
+export function setFhTreeHidden(v: boolean) {
+  prefs.fhTreeHidden = v
+  save('fhTreeHidden', v ? '1' : '0')
 }
 
 export function setSize(key: 'sidebar' | 'detail' | 'console' | 'fhTree' | 'fhLog', px: number) {
