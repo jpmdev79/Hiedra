@@ -8,7 +8,7 @@
   "frontend:dev:serverUrl": "auto",
   "info": {
     "productName": "Hiedra",
-    "productVersion": "2.2.0",
+    "productVersion": "2.2.1",
     "comments": "Visual git client that shows you the exact command behind every click"
   },
   "author": {
