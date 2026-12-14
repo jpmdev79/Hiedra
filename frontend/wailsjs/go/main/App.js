@@ -22,6 +22,10 @@ export function ApplyHunk(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['ApplyHunk'](arg1, arg2, arg3, arg4);
 }
 
+export function CLIStatus() {
+  return window['go']['main']['App']['CLIStatus']();
+}
+
 export function CheckUpdate() {
   return window['go']['main']['App']['CheckUpdate']();
 }
@@ -136,6 +140,10 @@ export function GetTabs() {
 
 export function HunkPlan(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['HunkPlan'](arg1, arg2, arg3, arg4);
+}
+
+export function InstallCLI() {
+  return window['go']['main']['App']['InstallCLI']();
 }
 
 export function InstallUpdate() {

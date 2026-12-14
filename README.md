@@ -204,12 +204,16 @@ xattr -dr com.apple.quarantine /Applications/Hiedra.app
 
 or right-click the app → *Open* → *Open*.
 
-To launch it from the terminal as on Linux, link the executable inside the app
-into a folder in your PATH:
+On macOS the app is a bundle (`Hiedra.app`), not a single executable, so
+the terminal command is a link to the executable inside it, as with VS Code's
+`code`. To create it, open *About Hiedra* (ⓘ) and press **Install the 'hiedra'
+terminal command**: it creates `/usr/local/bin/hiedra` (macOS asks for your
+password if needed). Updates keep it working; if you move `Hiedra.app`,
+press it again. To do it by hand instead:
 
 ```sh
-ln -s /Applications/Hiedra.app/Contents/MacOS/Hiedra /usr/local/bin/hiedra
-# on Apple Silicon with Homebrew, /opt/homebrew/bin/hiedra works too
+sudo mkdir -p /usr/local/bin
+sudo ln -sf /Applications/Hiedra.app/Contents/MacOS/Hiedra /usr/local/bin/hiedra
 ```
 
 ### Updates
@@ -422,8 +426,10 @@ ditto -c -k --keepParent build/bin/Hiedra.app hiedra-macos-universal.zip
 ```
 
 The executable inside the bundle is `Hiedra.app/Contents/MacOS/Hiedra`. To use
-it on your own Mac, just copy `build/bin/Hiedra.app` to `/Applications`. Since
-you built it yourself, macOS does not quarantine it.
+it on your own Mac, copy `build/bin/Hiedra.app` to `/Applications` (since you
+built it yourself, macOS does not quarantine it), open it and install the
+terminal command from *About Hiedra* (see [macOS](#macos)). Do it from the
+copy in `/Applications`: the link points at the app it was installed from.
 
 ### Publishing a release
 

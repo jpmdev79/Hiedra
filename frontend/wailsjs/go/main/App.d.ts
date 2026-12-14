@@ -13,6 +13,8 @@ export function ApplyConfig(arg1:string,arg2:Array<git.ConfigChange>):Promise<vo
 
 export function ApplyHunk(arg1:string,arg2:string,arg3:number,arg4:string):Promise<void>;
 
+export function CLIStatus():Promise<main.CLIStatus>;
+
 export function CheckUpdate():Promise<main.UpdateInfo>;
 
 export function Checkout(arg1:string,arg2:string):Promise<void>;
@@ -70,6 +72,8 @@ export function ForgetRecent(arg1:string):Promise<void>;
 export function GetTabs():Promise<main.Tabs>;
 
 export function HunkPlan(arg1:string,arg2:string,arg3:number,arg4:string):Promise<string>;
+
+export function InstallCLI():Promise<void>;
 
 export function InstallUpdate():Promise<void>;
 

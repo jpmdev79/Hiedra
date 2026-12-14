@@ -16,6 +16,12 @@ var es = map[string]string{
 	"no unstaged changes to discard in %s": "no hay cambios sin stage que descartar en %s",
 	"the commit summary cannot be empty":   "el resumen del commit no puede estar vacío",
 
+	// cli.go
+	"the terminal command is only installed this way on macOS": "el comando de terminal solo se instala así en macOS",
+	"%s already exists and is not a link; remove it first":     "%s ya existe y no es un enlace; bórralo primero",
+	"Hiedra wants to install the 'hiedra' terminal command.":   "Hiedra quiere instalar el comando de terminal 'hiedra'.",
+	"could not install the terminal command: %s":               "no se pudo instalar el comando de terminal: %s",
+
 	// update.go
 	"could not check for the latest version: %w":                   "no se pudo consultar la última versión: %w",
 	"This is a development build (wails dev).":                     "Es una versión de desarrollo (wails dev).",

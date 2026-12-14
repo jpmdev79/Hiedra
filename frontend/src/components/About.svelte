@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { About } from '../../wailsjs/go/main/App'
+  import { About, CLIStatus, InstallCLI } from '../../wailsjs/go/main/App'
   import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
   import { fullDate } from '../lib/format'
   import { t } from '../lib/i18n.svelte'
@@ -20,6 +20,25 @@
   $effect(() => {
     About().then((a) => (info = a))
   })
+
+  // macOS: the terminal command is a link into the .app (see cli.go).
+  let cli = $state<{ supported: boolean; installed: boolean; link: string } | null>(null)
+  let cliError = $state('')
+  let installing = $state(false)
+  $effect(() => {
+    CLIStatus().then((s) => (cli = s))
+  })
+  async function installCLI() {
+    installing = true
+    cliError = ''
+    try {
+      await InstallCLI()
+    } catch (e) {
+      cliError = String(e)
+    }
+    cli = await CLIStatus()
+    installing = false
+  }
 
   let closeBtn = $state<HTMLButtonElement>()
   $effect(() => closeBtn?.focus())
@@ -67,6 +86,18 @@
       {/if}
       <button class="small" disabled={updates.checking} onclick={() => checkUpdate(true)}>{t('Check for updates')}</button>
     </div>
+    {#if cli?.supported}
+      <div class="updates">
+        {#if cli.installed}
+          <span class="dim">{t('Terminal command installed: {cmd}', { cmd: 'hiedra' })}</span>
+        {:else}
+          <button class="small" disabled={installing} onclick={installCLI} title={t('Creates {link}, pointing at this app', { link: cli.link })}>
+            {t('Install the {cmd} terminal command', { cmd: "'hiedra'" })}
+          </button>
+        {/if}
+        {#if cliError}<span class="err">{cliError}</span>{/if}
+      </div>
+    {/if}
     <button class="close" bind:this={closeBtn} onclick={onclose}>{t('Close')}</button>
   </div>
 </div>

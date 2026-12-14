@@ -478,6 +478,22 @@ export namespace main {
 	        this.repo = source["repo"];
 	    }
 	}
+	export class CLIStatus {
+	    supported: boolean;
+	    installed: boolean;
+	    link: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CLIStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.supported = source["supported"];
+	        this.installed = source["installed"];
+	        this.link = source["link"];
+	    }
+	}
 	export class FileContent {
 	    text: string;
 	    binary: boolean;
