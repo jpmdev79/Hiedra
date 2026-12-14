@@ -232,23 +232,25 @@
       {#if view === 'files'}
         <FileHistory {history} tab={id} ongraph={showInGraph} />
       {:else}
-        <div class="panes" style="--sidebar-w: {prefs.sidebar}px; --detail-w: {prefs.detail}px">
+        <div class="panes" class:detail-hidden={prefs.detailHidden} style="--sidebar-w: {prefs.sidebar}px; --detail-w: {prefs.detail}px">
           <Sidebar {history} {selected} onselect={(h) => (selected = h)} />
           <Splitter direction="col" onstart={() => (startSize = prefs.sidebar)} ondrag={resizeSidebar} />
           <GraphView {history} {selected} {wip} onselect={(h) => (selected = h)} />
-          <Splitter direction="col" onstart={() => (startSize = prefs.detail)} ondrag={resizeDetail} />
-          <aside>
-            {#if selected === WIP && status}
-              <WorkingTree
-                {status}
-                hasHead={!!history.head.hash}
-                onresolve={(p) => (resolving = p)}
-                onhistory={(p) => openHistory(p)}
-              />
-            {:else if selected}
-              <CommitDetail hash={selected} onselect={(h) => (selected = h)} onhistory={(p, h) => openHistory(p, h, h)} />
-            {/if}
-          </aside>
+          {#if !prefs.detailHidden}
+            <Splitter direction="col" onstart={() => (startSize = prefs.detail)} ondrag={resizeDetail} />
+            <aside>
+              {#if selected === WIP && status}
+                <WorkingTree
+                  {status}
+                  hasHead={!!history.head.hash}
+                  onresolve={(p) => (resolving = p)}
+                  onhistory={(p) => openHistory(p)}
+                />
+              {:else if selected}
+                <CommitDetail hash={selected} onselect={(h) => (selected = h)} onhistory={(p, h) => openHistory(p, h, h)} />
+              {/if}
+            </aside>
+          {/if}
         </div>
       {/if}
       {#if settingsOpen}
@@ -379,6 +381,9 @@
     grid-template-columns: var(--sidebar-w) 1px minmax(0, 1fr) 1px var(--detail-w);
     grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
+  }
+  .panes.detail-hidden {
+    grid-template-columns: var(--sidebar-w) 1px minmax(0, 1fr);
   }
   .views {
     display: flex;

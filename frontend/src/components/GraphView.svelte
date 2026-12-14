@@ -5,7 +5,7 @@
   import Icon from './Icon.svelte'
   import { openMenu } from '../lib/menu.svelte'
   import { rowItems } from '../lib/menus'
-  import { prefs, setHideRemotes } from '../lib/prefs.svelte'
+  import { prefs, setDetailHidden, setHideRemotes } from '../lib/prefs.svelte'
   import { t, tn } from '../lib/i18n.svelte'
 
   let { history, selected, onselect, wip }: {
@@ -233,6 +233,12 @@
       <input type="checkbox" checked={prefs.hideRemotes} onchange={(e) => setHideRemotes(e.currentTarget.checked)} />
       {t('Hide remotes')}
     </label>
+    <button
+      class="panel-toggle"
+      class:on={!prefs.detailHidden}
+      onclick={() => setDetailHidden(!prefs.detailHidden)}
+      title={prefs.detailHidden ? t('Show commit details') : t('Hide commit details')}
+    ><Icon name="panel" /></button>
   </div>
   <div class="header">
     <span>{t('Graph')}</span><span>{t('Description')}</span><span class="author">{t('Author')}</span><span class="date">{t('Date')}</span><span>{t('Commit')}</span>
@@ -438,6 +444,24 @@
     font-size: 12px;
     color: var(--fg-dim);
     cursor: pointer;
+  }
+  .panel-toggle {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 22px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg-dim);
+    cursor: pointer;
+  }
+  .panel-toggle:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .panel-toggle.on {
+    color: var(--fg);
   }
   .row.dim {
     opacity: 0.45;

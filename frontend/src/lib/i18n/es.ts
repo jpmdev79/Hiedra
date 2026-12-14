@@ -101,6 +101,8 @@ const es: Record<string, string> = {
   'Filter files': 'Filtrar ficheros',
   'Hide file tree': 'Ocultar árbol de ficheros',
   'Show file tree': 'Mostrar árbol de ficheros',
+  'Hide commit details': 'Ocultar detalles del commit',
+  'Show commit details': 'Mostrar detalles del commit',
   'Clear': 'Limpiar',
   'The repository has no commits yet.': 'El repositorio aún no tiene commits.',
   'No files match': 'Ningún fichero coincide',
