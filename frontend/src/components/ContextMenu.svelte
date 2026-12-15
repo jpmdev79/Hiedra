@@ -27,6 +27,8 @@
     {#each menu.items as item}
       {#if item.separator}
         <div class="sep"></div>
+      {:else if item.heading}
+        <div class="heading">{item.label}</div>
       {:else}
         <button
           role="menuitem"
@@ -93,6 +95,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .heading {
+    padding: 6px 10px 3px;
+    color: var(--fg-faint);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
   .sep {
     height: 1px;

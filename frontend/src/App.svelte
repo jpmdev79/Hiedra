@@ -4,7 +4,7 @@
   import { notify } from './lib/notify.svelte'
   import { tabs, loadTabs, activate, closeTab, pickAndOpen, openRepo, recents, moveTab } from './lib/tabs.svelte'
   import { openMenu, type MenuItem } from './lib/menu.svelte'
-  import { prefs, setTheme, isLight, type Theme } from './lib/prefs.svelte'
+  import { prefs, setTheme, isLight, lightThemes, darkThemes, type Theme } from './lib/prefs.svelte'
   import { t, i18n, languages, setLang, langReady } from './lib/i18n.svelte'
   import RepoView from './components/RepoView.svelte'
   import Welcome from './components/Welcome.svelte'
@@ -46,14 +46,31 @@
     }
   }
 
-  const themes: [Theme, string][] = [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match system']]
+  // English labels; translated with t() where shown.
+  const themeLabel: Record<Theme, string> = {
+    parchment: 'Parchment',
+    linen: 'Linen',
+    sage: 'Sage',
+    slate: 'Slate',
+    moss: 'Moss',
+    mocha: 'Mocha',
+    system: 'Match system',
+  }
 
   function themeMenu(e: MouseEvent) {
-    openMenu(e, themes.map(([th, label]) => ({
-      label: t(label),
+    const item = (th: Theme): MenuItem => ({
+      label: t(themeLabel[th]),
       hint: prefs.theme === th ? '✓' : undefined,
       action: () => setTheme(th),
-    })))
+    })
+    openMenu(e, [
+      { heading: true, label: t('Light') },
+      ...lightThemes.map(item),
+      { heading: true, label: t('Dark') },
+      ...darkThemes.map(item),
+      { separator: true },
+      item('system'),
+    ])
   }
 
   function langMenu(e: MouseEvent) {

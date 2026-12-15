@@ -6,6 +6,7 @@ export interface MenuItem {
   danger?: boolean
   disabled?: boolean
   separator?: boolean
+  heading?: boolean // dimmed, non-clickable label that opens a group
   hint?: string // dimmed text on the right, e.g. the target branch
 }
 

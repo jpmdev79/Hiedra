@@ -38,7 +38,10 @@ hooks and your credentials.
 - **Syntax highlighting** in diffs, files and the conflict editor (PHP, Go,
   JS/TS, JSX/TSX, Vue, HTML, CSS/SCSS/Less, C#, Java, Python, JSON, YAML, XML,
   SQL, Markdown, shell, Dockerfile and Makefile), using Hiedra's palette in
-  both light and dark themes.
+  every theme.
+- **Six themes**, picked from the theme menu (sun/moon icon) in the tab bar:
+  three light ones in cream and paper tones (Parchment, Linen, Sage) and three
+  soft dark ones (Slate, Moss, Mocha), or *Match system*.
 - **Search** (Ctrl+F) by message, author, hash or branch/tag name. It
   highlights matches, dims everything else and jumps between them without
   breaking the graph.

@@ -24,14 +24,25 @@ function save(key: string, v: string) {
   } catch {}
 }
 
-export type Theme = 'dark' | 'light' | 'system'
+// Light and dark themes; their colours live in style.css under :root[data-theme=…].
+export const lightThemes = ['parchment', 'linen', 'sage'] as const
+export const darkThemes = ['slate', 'moss', 'mocha'] as const
+type Named = (typeof lightThemes)[number] | (typeof darkThemes)[number]
+export type Theme = Named | 'system'
+
+// Shown for 'system', and for the old 'light'/'dark' settings.
+const defaultLight: Named = 'parchment'
+const defaultDark: Named = 'slate'
+
+const known = new Set<string>([...lightThemes, ...darkThemes, 'system'])
 
 function loadTheme(): Theme {
   try {
-    const v = localStorage.getItem('hiedra.theme')
-    return v === 'light' || v === 'system' ? v : 'dark'
+    const v = localStorage.getItem('hiedra.theme') ?? ''
+    if (known.has(v)) return v as Theme
+    return v === 'light' ? defaultLight : defaultDark
   } catch {
-    return 'dark'
+    return defaultDark
   }
 }
 
@@ -80,11 +91,13 @@ export function setHideRemotes(v: boolean) {
 }
 
 // Theme actually shown, with 'system' resolved.
-export const isLight = () =>
-  prefs.theme === 'light' || (prefs.theme === 'system' && !prefs.systemDark)
+export const shownTheme = (): Named =>
+  prefs.theme !== 'system' ? prefs.theme : prefs.systemDark ? defaultDark : defaultLight
+
+export const isLight = () => (lightThemes as readonly string[]).includes(shownTheme())
 
 function applyTheme() {
-  document.documentElement.dataset.theme = isLight() ? 'light' : 'dark'
+  document.documentElement.dataset.theme = shownTheme()
 }
 
 darkQuery.addEventListener('change', (e) => {

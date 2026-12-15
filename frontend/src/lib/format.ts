@@ -1,14 +1,14 @@
 import { isLight } from './prefs.svelte'
 import { i18n } from './i18n.svelte'
 
-// Lane colours, indexed by Row.color modulo length; darker shades on light backgrounds.
+// Lane colours, indexed by Row.color modulo length; darker shades for the light themes.
 const darkPalette = [
-  '#3fb6ff', '#ff6b9a', '#7ee081', '#ffb347',
-  '#b48cff', '#3fe0d0', '#ff7a59', '#e6d35a',
+  '#5ab8ff', '#ff7aa3', '#86df8a', '#ffb862',
+  '#bd98ff', '#56dccd', '#ff8a6a', '#e3d36a',
 ]
 const lightPalette = [
-  '#0969da', '#d0367a', '#1a7f37', '#c26a00',
-  '#8250df', '#0f8b8d', '#d4471f', '#9a7d00',
+  '#1d63b8', '#c2366f', '#2c7a3a', '#b86400',
+  '#7a4fc9', '#0f7f80', '#c8461f', '#8c7200',
 ]
 
 export function laneColor(i: number) {

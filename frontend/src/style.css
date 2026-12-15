@@ -1,29 +1,31 @@
+/* Themes. :root holds the shared tokens and the default dark theme (Slate);
+   each other theme overrides the colours under :root[data-theme=…]. */
 :root {
-  --bg: #1e2129;
-  --bg-panel: #22262f;
-  --bg-raised: #282c36;
-  --bg-hover: #2c313c;
-  --bg-selected: #33415a;
-  --border: #353a46;
-  --fg: #dfe3ea;
-  --fg-dim: #9097a6;
-  --fg-faint: #5f6675;
-  --accent: #5aa9ff;
-  --add: #3fb950;
-  --add-fg: #9be9a8;
-  --del: #f85149;
-  --del-fg: #ffaba5;
-  --mod: #e3b341;
-  --on-accent: #0b1220;
-  --brand: #7ee081;
-  --scroll-thumb: #3a404d;
-  --shadow: rgb(0 0 0 / 0.45);
+  --bg: #2c313b;
+  --bg-panel: #313742;
+  --bg-raised: #383e4a;
+  --bg-hover: #3e4553;
+  --bg-selected: #435775;
+  --border: #484f5c;
+  --fg: #e3e6ec;
+  --fg-dim: #a2a9b6;
+  --fg-faint: #747c8a;
+  --accent: #74b3ff;
+  --add: #57c46a;
+  --add-fg: #a8eab3;
+  --del: #f26b63;
+  --del-fg: #ffb4ae;
+  --mod: #e6bb52;
+  --on-accent: #10192a;
+  --brand: #86df8a;
+  --scroll-thumb: #4c5362;
+  --shadow: rgb(0 0 0 / 0.35);
   --sans: system-ui, -apple-system, 'Segoe UI', 'Ubuntu', sans-serif;
   --mono: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', ui-monospace, monospace;
   /* Syntax colours (lib/hlcore.ts). Chosen to stay readable on the diff's
      green and red line backgrounds, so none of them is a plain green/red. */
   --hl-fg: var(--fg);
-  --hl-comment: #7a8394;
+  --hl-comment: #8a93a3;
   --hl-keyword: #c4a1ff;
   --hl-punct: #a3abb9;
   --hl-string: #e5c07b;
@@ -38,10 +40,55 @@
   color-scheme: dark;
 }
 
-:root[data-theme='light'] {
-  --hl-comment: #7d8590;
+:root[data-theme='moss'] {
+  --bg: #2b322e;
+  --bg-panel: #303833;
+  --bg-raised: #373f3a;
+  --bg-hover: #3c4640;
+  --bg-selected: #3f5a4c;
+  --border: #47524b;
+  --fg: #e1e8e2;
+  --fg-dim: #a0aba3;
+  --fg-faint: #737f77;
+  --accent: #7cc7a6;
+  --add: #6cc46a;
+  --add-fg: #b0eaae;
+  --del: #ec7466;
+  --del-fg: #ffb9ae;
+  --mod: #dcc25a;
+  --on-accent: #13201a;
+  --brand: #9be08e;
+  --scroll-thumb: #4b5750;
+}
+
+:root[data-theme='mocha'] {
+  --bg: #332d29;
+  --bg-panel: #39322e;
+  --bg-raised: #403834;
+  --bg-hover: #473e39;
+  --bg-selected: #5d4a3a;
+  --border: #52473f;
+  --fg: #ede4da;
+  --fg-dim: #b3a698;
+  --fg-faint: #84786c;
+  --accent: #e8a96a;
+  --add: #7cc46e;
+  --add-fg: #b7e8ac;
+  --del: #ef7867;
+  --del-fg: #ffbcae;
+  --mod: #e3c25d;
+  --on-accent: #2a1d10;
+  --brand: #a7d98a;
+  --scroll-thumb: #574c44;
+}
+
+/* Shared by the light themes. */
+:root[data-theme='parchment'],
+:root[data-theme='linen'],
+:root[data-theme='sage'] {
+  --hl-comment: #8a8172;
   --hl-keyword: #7c3aed;
-  --hl-punct: #57606a;
+  --hl-punct: #5d5a52;
   --hl-string: #9a5b00;
   --hl-constant: #c2410c;
   --hl-function: #0b62c4;
@@ -50,26 +97,73 @@
   --hl-attr: #a21caf;
   --hl-property: #0e6ba8;
   --hl-variable: #9a3412;
-  --bg: #eef1f5;
-  --bg-panel: #f7f8fa;
-  --bg-raised: #ffffff;
-  --bg-hover: #e6eaf0;
-  --bg-selected: #d6e4fa;
-  --border: #d0d7de;
-  --fg: #1f2328;
-  --fg-dim: #59636e;
-  --fg-faint: #8c959f;
-  --accent: #0969da;
-  --add: #1a7f37;
-  --add-fg: #116329;
-  --del: #cf222e;
-  --del-fg: #a40e26;
-  --mod: #9a6700;
   --on-accent: #ffffff;
-  --brand: #2f7d4f;
-  --scroll-thumb: #c4cbd4;
-  --shadow: rgb(0 0 0 / 0.16);
   color-scheme: light;
+}
+
+:root[data-theme='parchment'] {
+  --bg: #efe6d3;
+  --bg-panel: #f5eddc;
+  --bg-raised: #faf4e7;
+  --bg-hover: #e7dcc4;
+  --bg-selected: #d6e0dc;
+  --border: #d9ccaf;
+  --fg: #33291c;
+  --fg-dim: #6e604a;
+  --fg-faint: #a09079;
+  --accent: #1f6f8b;
+  --add: #3d7a2a;
+  --add-fg: #2f5e1f;
+  --del: #b8432f;
+  --del-fg: #962f1f;
+  --mod: #a06a00;
+  --on-accent: #fdf8ec;
+  --brand: #4f7a3a;
+  --scroll-thumb: #d2c3a3;
+  --shadow: rgb(70 50 20 / 0.14);
+}
+
+:root[data-theme='linen'] {
+  --bg: #ebe7df;
+  --bg-panel: #f2efe8;
+  --bg-raised: #f8f6f1;
+  --bg-hover: #e2ddd2;
+  --bg-selected: #d9dfeb;
+  --border: #d3cdc0;
+  --fg: #2a2824;
+  --fg-dim: #5f5a50;
+  --fg-faint: #938c7e;
+  --accent: #3c5fa3;
+  --add: #2e7a3c;
+  --add-fg: #1f5c2b;
+  --del: #c0392b;
+  --del-fg: #9c2a1e;
+  --mod: #946200;
+  --brand: #3f7a52;
+  --scroll-thumb: #cbc4b5;
+  --shadow: rgb(40 35 25 / 0.13);
+}
+
+:root[data-theme='sage'] {
+  --bg: #e9ebdf;
+  --bg-panel: #f0f1e7;
+  --bg-raised: #f7f7f0;
+  --bg-hover: #dfe2d3;
+  --bg-selected: #d1e2d8;
+  --border: #cfd3c0;
+  --fg: #262b22;
+  --fg-dim: #5a6152;
+  --fg-faint: #8f9684;
+  --accent: #2f6f5b;
+  --add: #3b7d2c;
+  --add-fg: #2b5e1f;
+  --del: #b9442f;
+  --del-fg: #952f1e;
+  --mod: #9a6a00;
+  --on-accent: #f7f7f0;
+  --brand: #3a7445;
+  --scroll-thumb: #c7ccb6;
+  --shadow: rgb(30 45 25 / 0.13);
 }
 
 * {
