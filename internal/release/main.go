@@ -3,6 +3,9 @@
 //
 //	GITHUB_TOKEN=github_pat_… go run ./internal/release 2.1.0
 //
+// GITHUB_TOKEN can also go in a .env file at the repository root
+// (GITHUB_TOKEN=github_pat_…), which git ignores.
+//
 // It bumps the version in wails.json, commits and tags "Release vX.Y.Z",
 // builds Linux and Windows (macOS needs a Mac: pass its zip with -mac),
 // writes SHA256SUMS, shows a summary and, once confirmed, creates a draft
@@ -59,8 +62,11 @@ var versionRe = regexp.MustCompile(`"productVersion":\s*"([^"]*)"`)
 func run(version, notesFile, macZip string, dryRun bool) error {
 	tag := "v" + version
 	token := os.Getenv("GITHUB_TOKEN")
+	if token == "" {
+		token = dotEnv(".env")["GITHUB_TOKEN"]
+	}
 	if token == "" && !dryRun {
-		return errors.New("GITHUB_TOKEN is not set (a GitHub token with \"Contents: Read and write\" permission)")
+		return errors.New("GITHUB_TOKEN is not set, in the environment or in .env (a GitHub token with \"Contents: Read and write\" permission)")
 	}
 
 	// --- checks -----------------------------------------------------------
@@ -312,6 +318,29 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return os.WriteFile(dst, b, 0o755)
+}
+
+// dotEnv reads KEY=value lines from path; a missing file gives no values.
+// Blank lines and # comments are skipped, and quotes around a value removed.
+func dotEnv(path string) map[string]string {
+	vars := map[string]string{}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return vars
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "export "))
+		k, v, ok := strings.Cut(line, "=")
+		if !ok || strings.HasPrefix(line, "#") {
+			continue
+		}
+		v = strings.TrimSpace(v)
+		if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
+			v = v[1 : len(v)-1]
+		}
+		vars[strings.TrimSpace(k)] = v
+	}
+	return vars
 }
 
 func sh(name string, args ...string) error {
