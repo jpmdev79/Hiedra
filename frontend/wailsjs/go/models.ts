@@ -199,6 +199,7 @@ export namespace git {
 	    segments: Segment[];
 	    hasOurs: boolean;
 	    hasTheirs: boolean;
+	    diff?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Conflict(source);
@@ -210,6 +211,7 @@ export namespace git {
 	        this.segments = this.convertValues(source["segments"], Segment);
 	        this.hasOurs = source["hasOurs"];
 	        this.hasTheirs = source["hasTheirs"];
+	        this.diff = source["diff"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

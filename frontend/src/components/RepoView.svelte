@@ -242,6 +242,7 @@
               {#if selected === WIP && status}
                 <WorkingTree
                   {status}
+                  op={history.op}
                   hasHead={!!history.head.hash}
                   onresolve={(p) => (resolving = p)}
                   onhistory={(p) => openHistory(p)}

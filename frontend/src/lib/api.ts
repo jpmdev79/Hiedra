@@ -177,6 +177,7 @@ export interface Conflict {
   segments: ConflictSegment[] | null
   hasOurs: boolean
   hasTheirs: boolean
+  diff?: string // one side deleted the file: what the other changed since the merge base
 }
 
 export const checkout = (branch: string) => App.Checkout(cur(), branch)

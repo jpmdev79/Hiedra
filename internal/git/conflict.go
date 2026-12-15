@@ -31,6 +31,10 @@ type Conflict struct {
 	// then only whole-file choices make sense.
 	HasOurs   bool `json:"hasOurs"`
 	HasTheirs bool `json:"hasTheirs"`
+	// When only one side kept the file: what that side changed since the
+	// merge base (the whole file if it was added), as a unified diff. It's
+	// what would be lost by deleting the file.
+	Diff string `json:"diff,omitempty"`
 }
 
 // ConflictFor merges the index stages of path again (base, ours, theirs) and
@@ -45,12 +49,20 @@ func (r *Repo) ConflictFor(ctx context.Context, path string) (*Conflict, error) 
 		return nil, i18n.Errorf("%s has no conflicts", path)
 	}
 	c := &Conflict{Path: path, HasOurs: stages["2"] != "", HasTheirs: stages["3"] != ""}
-	if !c.HasOurs || !c.HasTheirs {
-		return c, nil
-	}
 	base := stages["1"]
 	if base == "" {
 		base = emptyBlob
+	}
+	if !c.HasOurs || !c.HasTheirs {
+		kept := stages["2"] + stages["3"] // at most one is set
+		if kept != "" {
+			d, err := r.read(ctx, "diff", "--no-color", base, kept)
+			if err != nil {
+				return nil, err
+			}
+			c.Diff = string(d)
+		}
+		return c, nil
 	}
 	// Exit status is the number of conflicts; anything below 128 is fine.
 	ok := make([]int, 127)

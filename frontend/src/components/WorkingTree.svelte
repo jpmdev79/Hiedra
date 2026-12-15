@@ -1,6 +1,6 @@
 <script lang="ts">
   import * as api from '../lib/api'
-  import type { Change, HunkOp, Status } from '../lib/api'
+  import type { Change, HunkOp, Operation, Status } from '../lib/api'
   import { confirm } from '../lib/confirm.svelte'
   import { draftFor } from '../lib/draft.svelte'
   import { tabs } from '../lib/tabs.svelte'
@@ -10,21 +10,71 @@
   import { openMenu } from '../lib/menu.svelte'
   import { t, tn } from '../lib/i18n.svelte'
 
-  let { status, hasHead, onresolve, onhistory }: {
+  let { status, op, hasHead, onresolve, onhistory }: {
     status: Status
+    op: Operation // merge, rebase… in progress (kind '' when none)
     hasHead: boolean
     onresolve: (path: string) => void // open the merge editor
     onhistory: (path: string) => void // open the file history view
   } = $props()
 
-  // Conflicts where a side deleted the file: taking that side deletes it.
-  const deletedBy = (c: Change, side: 'ours' | 'theirs') =>
-    c.conflict === 'DD' || c.conflict === (side === 'ours' ? 'DU' : 'UD')
-  const conflictNote: Record<string, string> = {
-    UD: 'deleted in theirs',
-    DU: 'deleted in ours',
-    DD: 'deleted in both',
+  // Conflicts where only one side still has the file (the other deleted it,
+  // or it was renamed away there): the side that kept it, null if neither.
+  // These have nothing to merge line by line: the file is kept or deleted.
+  type Side = 'ours' | 'theirs'
+  const keptBy: Record<string, Side | null> = { UD: 'ours', AU: 'ours', DU: 'theirs', UA: 'theirs', DD: null }
+  const oneSided = (c: Change) => !!c.conflict && c.conflict in keptBy
+  const contentConflicts = $derived(status.conflicted.filter((c) => !oneSided(c)))
+  const deleteConflicts = $derived(status.conflicted.filter(oneSided))
+
+  const oursName = $derived(op.ours || 'HEAD')
+  const theirsName = $derived(op.theirs || t('incoming'))
+  const sideName = (s: Side) => (s === 'ours' ? oursName : theirsName)
+  const other = (s: Side): Side => (s === 'ours' ? 'theirs' : 'ours')
+  // The side whose version is "delete": the one without the file.
+  const deleteSide = (c: Change): Side => other(keptBy[c.conflict!] ?? 'theirs')
+
+  function deleteNote(c: Change) {
+    const kept = keptBy[c.conflict!]
+    return kept
+      ? t('deleted in {name}', { name: sideName(other(kept)) })
+      : t('deleted in both')
   }
+
+  async function keepAll() {
+    const by = (s: Side) => deleteConflicts.filter((c) => keptBy[c.conflict!] === s).map((c) => c.path)
+    await run(async () => {
+      for (const s of ['ours', 'theirs'] as Side[]) if (by(s).length) await api.resolveWith(s, by(s))
+    })
+  }
+
+  async function deleteAll() {
+    const paths = deleteConflicts.map((c) => c.path)
+    const ok = await confirm({
+      title: t('Delete files'),
+      message: tn(
+        paths.length,
+        'The file will be deleted, and the changes the other branch made to it will be lost.',
+        'The {n} files will be deleted, and the changes the other branch made to them will be lost.',
+      ),
+      commands: [`git rm -- ${paths.join(' ')}`],
+      action: t('Delete'),
+    })
+    if (!ok) return
+    await run(async () => {
+      for (const s of ['ours', 'theirs'] as Side[]) {
+        const group = deleteConflicts.filter((c) => deleteSide(c) === s).map((c) => c.path)
+        if (group.length) await api.resolveWith(s, group)
+      }
+    })
+  }
+
+  // During a merge or rebase the files the other branch deleted cleanly can
+  // number hundreds; they're folded into one row so the conflicts stay visible.
+  let showDeleted = $state(false)
+  const foldDeleted = $derived(op.kind !== '' && status.staged.filter((c) => c.status === 'D').length > 1)
+  const stagedShown = $derived(foldDeleted ? status.staged.filter((c) => c.status !== 'D') : status.staged)
+  const stagedDeleted = $derived(foldDeleted ? status.staged.filter((c) => c.status === 'D') : [])
 
   // New files have no history yet; a staged rename has it under the old name.
   const historyMenu = (e: MouseEvent, c: Change) => {
@@ -55,6 +105,7 @@
       if (c) return { change: c, staged: sel.staged }
     }
     if (status.unstaged.length) return { change: status.unstaged[0], staged: false }
+    if (stagedShown.length) return { change: stagedShown[0], staged: true }
     if (status.staged.length) return { change: status.staged[0], staged: true }
     return null
   })
@@ -197,32 +248,58 @@
   {/if}
 
   <div class="lists">
-    {#if status.conflicted.length}
+    {#if contentConflicts.length}
       <section>
-        <header><h3 class="conflict">{t('Conflicts ({n})', { n: status.conflicted.length })}</h3></header>
+        <header><h3 class="conflict">{t('Conflicts ({n})', { n: contentConflicts.length })}</h3></header>
         <ul>
-          {#each status.conflicted as c (c.path)}
+          {#each contentConflicts as c (c.path)}
             <li class="conflicted">
               <button class="file" onclick={() => onresolve(c.path)} oncontextmenu={(e) => historyMenu(e, c)} title={t('Open the conflict editor')}>
                 <span class="status s-U">U</span>
                 <span class="path">{c.path}</span>
-                {#if c.conflict && conflictNote[c.conflict]}<span class="why">{t(conflictNote[c.conflict])}</span>{/if}
               </button>
               <span class="actions always">
                 <button class="small accent" disabled={busy} onclick={() => onresolve(c.path)}>{t('Resolve…')}</button>
-                <button
-                  class="small"
-                  disabled={busy}
-                  title={deletedBy(c, 'ours') ? t('git rm: our branch deleted it') : 'git checkout --ours'}
-                  onclick={() => run(() => api.resolveWith('ours', [c.path]))}
-                >{deletedBy(c, 'ours') ? t('Delete') : t('Ours')}</button>
-                <button
-                  class="small"
-                  disabled={busy}
-                  title={deletedBy(c, 'theirs') ? t('git rm: their branch deleted it') : 'git checkout --theirs'}
-                  onclick={() => run(() => api.resolveWith('theirs', [c.path]))}
-                >{deletedBy(c, 'theirs') ? t('Delete') : t('Theirs')}</button>
+                <button class="small" disabled={busy} title="git checkout --ours" onclick={() => run(() => api.resolveWith('ours', [c.path]))}>{t('Ours')}</button>
+                <button class="small" disabled={busy} title="git checkout --theirs" onclick={() => run(() => api.resolveWith('theirs', [c.path]))}>{t('Theirs')}</button>
                 <button class="small" disabled={busy} title={t('I already resolved it in my editor (git add)')} onclick={() => run(() => api.markResolved([c.path]))}><Icon name="check" /></button>
+              </span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if deleteConflicts.length}
+      <section>
+        <header>
+          <h3 class="conflict" title={t('One branch deleted these files and the other changed them: keep each file with its changes, or delete it.')}>
+            {t('Deleted in one branch ({n})', { n: deleteConflicts.length })}
+          </h3>
+          {#if deleteConflicts.some((c) => keptBy[c.conflict!])}
+            <button class="small" disabled={busy} onclick={keepAll}>{t('Keep all')}</button>
+          {/if}
+          <button class="small" disabled={busy} onclick={deleteAll}>{t('Delete all')}</button>
+        </header>
+        <ul>
+          {#each deleteConflicts as c (c.path)}
+            {@const kept = keptBy[c.conflict!]}
+            <li class="conflicted">
+              <button class="file" onclick={() => onresolve(c.path)} oncontextmenu={(e) => historyMenu(e, c)} title={t('See what would be lost')}>
+                <span class="status s-D">D</span>
+                <span class="path">{c.path}</span>
+                <span class="why">{deleteNote(c)}</span>
+              </button>
+              <span class="actions always">
+                {#if kept}
+                  <button
+                    class="small"
+                    disabled={busy}
+                    title={t('Keep the version from {name}', { name: sideName(kept) }) + ` (git checkout --${kept})`}
+                    onclick={() => run(() => api.resolveWith(kept, [c.path]))}
+                  >{t('Keep')}</button>
+                {/if}
+                <button class="small" disabled={busy} title="git rm" onclick={() => run(() => api.resolveWith(deleteSide(c), [c.path]))}>{t('Delete')}</button>
               </span>
             </li>
           {/each}
@@ -265,7 +342,29 @@
         {/if}
       </header>
       <ul>
-        {#each status.staged as c (c.path)}
+        {#if stagedDeleted.length}
+          <li class="folded">
+            <button class="file" onclick={() => (showDeleted = !showDeleted)} aria-expanded={showDeleted}>
+              <span class="caret" class:open={showDeleted}>›</span>
+              <span class="status s-D">D</span>
+              <span class="path">{tn(stagedDeleted.length, '{n} file deleted', '{n} files deleted')}</span>
+            </button>
+          </li>
+          {#if showDeleted}
+            {#each stagedDeleted as c (c.path)}
+              <li class="nested" class:active={isSel(c, true)}>
+                <button class="file" onclick={() => (sel = { path: c.path, staged: true })} oncontextmenu={(e) => historyMenu(e, c)}>
+                  <span class="status s-D">D</span>
+                  <span class="path" title={c.path}>{c.path}</span>
+                </button>
+                <span class="actions">
+                  <button class="small" disabled={busy} onclick={() => run(() => api.unstage([c.path]))}>{t('Unstage')}</button>
+                </span>
+              </li>
+            {/each}
+          {/if}
+        {/if}
+        {#each stagedShown as c (c.path)}
           <li class:active={isSel(c, true)}>
             <button class="file" onclick={() => (sel = { path: c.path, staged: true })} oncontextmenu={(e) => historyMenu(e, c)}>
               <span class="status s-{c.status}">{c.status}</span>
@@ -278,7 +377,7 @@
             </span>
           </li>
         {:else}
-          <li class="none">{t('Nothing staged')}</li>
+          {#if !stagedDeleted.length}<li class="none">{t('Nothing staged')}</li>{/if}
         {/each}
       </ul>
     </section>
@@ -371,8 +470,11 @@
   section header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 4px;
     margin-bottom: 4px;
+  }
+  section header h3 {
+    flex: 1;
   }
   h3 {
     margin: 0;
@@ -441,6 +543,20 @@
   .old {
     color: var(--fg-dim);
     margin-right: 4px;
+  }
+  .caret {
+    width: 10px;
+    color: var(--fg-faint);
+    transition: transform 0.1s;
+  }
+  .caret.open {
+    transform: rotate(90deg);
+  }
+  li.folded .path {
+    color: var(--fg-dim);
+  }
+  li.nested .file {
+    padding-left: 24px;
   }
   .why {
     flex-shrink: 0;

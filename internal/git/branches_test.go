@@ -189,6 +189,12 @@ func TestModifyDeleteConflict(t *testing.T) {
 			if len(st.Conflicted) != 1 || st.Conflicted[0].Conflict != "UD" {
 				t.Fatalf("conflicted = %+v", st.Conflicted)
 			}
+			// The editor shows what deleting would lose: main's edit.
+			c, err := r.ConflictFor(ctx, "f.txt")
+			must(t, err)
+			if !c.HasOurs || c.HasTheirs || !strings.Contains(c.Diff, "-base\n+main\n") {
+				t.Fatalf("conflict = %+v", c)
+			}
 
 			cmds, err := r.ResolveSideCmds(ctx, tc.side, "f.txt")
 			must(t, err)

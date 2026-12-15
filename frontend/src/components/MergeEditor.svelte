@@ -6,6 +6,7 @@
   import { untrack } from 'svelte'
   import Icon from './Icon.svelte'
   import Tokens from './Tokens.svelte'
+  import DiffView from './DiffView.svelte'
   import { highlight, langFor, type Tok } from '../lib/highlight'
   import { t, tn, parts } from '../lib/i18n.svelte'
 
@@ -32,6 +33,7 @@
   // A side without a version deleted the file; taking it deletes it.
   let hasOurs = $state(true)
   let hasTheirs = $state(true)
+  let keptDiff = $state('') // wholeFileOnly: what the side that kept the file changed
 
   $effect(() => {
     const p = path
@@ -42,6 +44,7 @@
         wholeFileOnly = !c.hasOurs || !c.hasTheirs
         hasOurs = c.hasOurs
         hasTheirs = c.hasTheirs
+        keptDiff = c.diff ?? ''
         blocks = (c.segments ?? []).map((s) =>
           s.conflict
             ? {
@@ -189,6 +192,12 @@
   async function wholeFile(side: Side) {
     if (await run(() => api.resolveWith(side, [path]))) onclose()
   }
+
+  // wholeFileOnly: the side that still has the file, and the one that deleted it.
+  const keepSide = $derived<Side | null>(hasOurs ? 'ours' : hasTheirs ? 'theirs' : null)
+  const deleteSide = $derived<Side>(hasOurs ? 'theirs' : 'ours')
+  const keptLabel = $derived(keepSide === 'ours' ? oursLabel : theirsLabel)
+  const deletedLabel = $derived(keepSide === 'ours' ? theirsLabel : oursLabel)
 </script>
 
 <div class="editor" role="dialog" aria-label={t('Resolve conflicts in {path}', { path })}>
@@ -201,16 +210,16 @@
       </span>
     {/if}
     <span class="spacer"></span>
-    <button
-      onclick={() => (wholeFileOnly ? wholeFile('ours') : acceptAll('ours'))}
-      title={hasOurs ? '' : t('git rm: our branch deleted the file')}
-    >{hasOurs ? t('All ours') : t('Ours: delete it')}</button>
-    <button
-      onclick={() => (wholeFileOnly ? wholeFile('theirs') : acceptAll('theirs'))}
-      title={hasTheirs ? '' : t('git rm: their branch deleted the file')}
-    >{hasTheirs ? t('All theirs') : t('Theirs: delete it')}</button>
-    <button onclick={onclose}>{t('Cancel')}</button>
-    {#if !wholeFileOnly}
+    {#if wholeFileOnly}
+      {#if !loading && keepSide}
+        <button onclick={() => wholeFile(keepSide)} title="git checkout --{keepSide}">{t('Keep the version from {name}', { name: keptLabel })}</button>
+      {/if}
+      <button class="danger" disabled={loading} onclick={() => wholeFile(deleteSide)} title="git rm">{t('Delete the file')}</button>
+      <button onclick={onclose}>{t('Cancel')}</button>
+    {:else}
+      <button onclick={() => acceptAll('ours')}>{t('All ours')}</button>
+      <button onclick={() => acceptAll('theirs')}>{t('All theirs')}</button>
+      <button onclick={onclose}>{t('Cancel')}</button>
       <button class="primary" onclick={save} disabled={loading}>{t('Save and mark resolved')}</button>
     {/if}
   </header>
@@ -220,16 +229,19 @@
   {:else if loading}
     <p class="msg">{t('Loading…')}</p>
   {:else if wholeFileOnly}
-    <p class="msg">
-      {#each parts(
-        !hasOurs && !hasTheirs
-          ? t('Both branches deleted this file. Either option removes it ({cmd}).')
-          : !hasTheirs
-            ? t('{theirs} deleted this file and {ours} modified it. “All ours” keeps our version; “Theirs: delete it” removes it ({cmd}).')
-            : t('{ours} deleted this file and {theirs} modified it. “All theirs” keeps their version; “Ours: delete it” removes it ({cmd}).'),
-        { ours: oursLabel, theirs: theirsLabel, cmd: 'git rm' },
-      ) as part}{#if part.key === 'cmd'}<code>{part.text}</code>{:else if part.key}<b>{part.text}</b>{:else}{part.text}{/if}{/each}
-    </p>
+    <div class="whole">
+      <p class="msg">
+        {#each parts(
+          keepSide
+            ? t('{deleted} deleted this file and {kept} changed it. Git can’t merge a deletion with changes, so you choose: keep the file with the changes from {kept}, or delete it and lose them. Below are the changes {kept} made since the two branches split.')
+            : t('Both branches deleted this file. Deleting it ({cmd}) resolves the conflict.'),
+          { deleted: deletedLabel, kept: keptLabel, cmd: 'git rm' },
+        ) as part}{#if part.key === 'cmd'}<code>{part.text}</code>{:else if part.key}<b>{part.text}</b>{:else}{part.text}{/if}{/each}
+      </p>
+      {#if keptDiff}
+        <div class="kept-diff"><DiffView text={keptDiff} {path} /></div>
+      {/if}
+    </div>
   {:else}
     <div class="cols head">
       <div class="col-title ours">{t('Ours · {label}', { label: oursLabel })}</div>
@@ -340,9 +352,34 @@
     color: var(--on-accent);
     font-weight: 600;
   }
+  header button.danger {
+    border-color: var(--del);
+    color: var(--del-fg);
+  }
+  header button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
   .msg {
     padding: 20px;
     color: var(--fg-dim);
+  }
+  .whole {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+  }
+  .whole .msg {
+    max-width: 90ch;
+    margin: 0;
+    line-height: 1.5;
+  }
+  .kept-diff {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border-top: 1px solid var(--border);
   }
   .msg.error {
     color: var(--del-fg);
