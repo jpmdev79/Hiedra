@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -60,6 +61,8 @@ type appState struct {
 	Tabs   []string `json:"tabs"` // repository roots, in tab order
 	Active string   `json:"active"`
 	Recent []Recent `json:"recent"` // most recent first
+	// Names the user gave to repositories, by root; kept after closing the tab.
+	Names map[string]string `json:"names,omitempty"`
 }
 
 const maxRecent = 15
@@ -136,11 +139,21 @@ func (a *App) open(path string) (Tab, error) {
 		a.state.Tabs = append(a.state.Tabs, id)
 	}
 	a.touchRecent(id)
-	return tabFor(id), nil
+	return a.tabFor(id), nil
 }
 
-func tabFor(root string) Tab {
-	return Tab{ID: root, Name: filepath.Base(root), Path: root}
+// tabFor builds the tab of an open repository. Caller holds mu.
+func (a *App) tabFor(root string) Tab {
+	return Tab{ID: root, Name: a.nameFor(root), Path: root}
+}
+
+// nameFor is the name shown for a repository: the one the user gave it, or
+// its folder name. Caller holds mu.
+func (a *App) nameFor(root string) string {
+	if n := a.state.Names[root]; n != "" {
+		return n
+	}
+	return filepath.Base(root)
 }
 
 // GetTabs returns the open tabs and the active one.
@@ -149,7 +162,7 @@ func (a *App) GetTabs() Tabs {
 	defer a.mu.Unlock()
 	t := Tabs{List: []Tab{}, Active: a.state.Active}
 	for _, id := range a.state.Tabs {
-		t.List = append(t.List, tabFor(id))
+		t.List = append(t.List, a.tabFor(id))
 	}
 	return t
 }
@@ -209,6 +222,25 @@ func (a *App) MoveTab(id string, to int) {
 	a.saveState()
 }
 
+// RenameTab gives a repository a custom name; "" goes back to the folder
+// name. The name is remembered for the repository, not just this tab.
+func (a *App) RenameTab(id, name string) Tab {
+	name = strings.TrimSpace(name)
+	a.mu.Lock()
+	if name == "" || name == filepath.Base(id) {
+		delete(a.state.Names, id)
+	} else {
+		if a.state.Names == nil {
+			a.state.Names = map[string]string{}
+		}
+		a.state.Names[id] = name
+	}
+	t := a.tabFor(id)
+	a.mu.Unlock()
+	a.saveState()
+	return t
+}
+
 // Recents lists previously opened repositories that still exist.
 func (a *App) Recents() []Recent {
 	a.mu.Lock()
@@ -216,6 +248,7 @@ func (a *App) Recents() []Recent {
 	out := []Recent{}
 	for _, r := range a.state.Recent {
 		if fi, err := os.Stat(r.Path); err == nil && fi.IsDir() {
+			r.Name = a.nameFor(r.Path)
 			out = append(out, r)
 		}
 	}

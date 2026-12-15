@@ -115,6 +115,8 @@ export function Recents():Promise<Array<main.Recent>>;
 
 export function RenameBranch(arg1:string,arg2:string,arg3:string):Promise<void>;
 
+export function RenameTab(arg1:string,arg2:string):Promise<main.Tab>;
+
 export function Reset(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function ResetPlan(arg1:string,arg2:string,arg3:string):Promise<string>;

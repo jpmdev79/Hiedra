@@ -2,7 +2,7 @@
   import { WindowSetTitle } from '../wailsjs/runtime/runtime'
   import { StartupError } from '../wailsjs/go/main/App'
   import { notify } from './lib/notify.svelte'
-  import { tabs, loadTabs, activate, closeTab, pickAndOpen, openRepo, recents, moveTab } from './lib/tabs.svelte'
+  import { tabs, loadTabs, activate, closeTab, pickAndOpen, openRepo, recents, moveTab, renameTab, folderName, type Tab } from './lib/tabs.svelte'
   import { openMenu, type MenuItem } from './lib/menu.svelte'
   import { prefs, setTheme, isLight, lightThemes, darkThemes, type Theme } from './lib/prefs.svelte'
   import { t, i18n, languages, setLang, langReady } from './lib/i18n.svelte'
@@ -84,6 +84,29 @@
   let aboutOpen = $state(false)
 
   let dragging = $state<string | null>(null)
+
+  // Tab whose name is being edited in place.
+  let renaming = $state<string | null>(null)
+
+  function selectAll(el: HTMLInputElement) {
+    el.focus()
+    el.select()
+  }
+
+  function finishRename(id: string, name: string) {
+    if (renaming !== id) return // cancelled with Escape
+    renaming = null
+    renameTab(id, name)
+  }
+
+  function tabMenu(e: MouseEvent, tab: Tab) {
+    const items: MenuItem[] = [{ label: t('Rename tab…'), action: () => (renaming = tab.id) }]
+    if (tab.name !== folderName(tab.path)) {
+      items.push({ label: t('Use folder name'), hint: folderName(tab.path), action: () => renameTab(tab.id, '') })
+    }
+    items.push({ separator: true }, { label: t('Close tab'), action: () => closeTab(tab.id) })
+    openMenu(e, items)
+  }
 </script>
 
 <svelte:window {onkeydown} />
@@ -100,7 +123,7 @@
         tabindex="0"
         aria-selected={tab.id === tabs.active}
         title={tab.path}
-        draggable="true"
+        draggable={renaming !== tab.id}
         ondragstart={() => (dragging = tab.id)}
         ondragend={() => (dragging = null)}
         ondragover={(e) => e.preventDefault()}
@@ -108,9 +131,29 @@
         onclick={() => activate(tab.id)}
         onkeydown={(e) => e.key === 'Enter' && activate(tab.id)}
         onauxclick={(e) => e.button === 1 && closeTab(tab.id)}
+        ondblclick={() => (renaming = tab.id)}
+        oncontextmenu={(e) => tabMenu(e, tab)}
       >
         <Icon name="branch" />
-        <span class="name">{tab.name}</span>
+        {#if renaming === tab.id}
+          <input
+            class="rename"
+            value={tab.name}
+            placeholder={folderName(tab.path)}
+            aria-label={t('Tab name')}
+            use:selectAll
+            onclick={(e) => e.stopPropagation()}
+            ondblclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => {
+              e.stopPropagation()
+              if (e.key === 'Enter') finishRename(tab.id, e.currentTarget.value)
+              else if (e.key === 'Escape') renaming = null
+            }}
+            onblur={(e) => finishRename(tab.id, e.currentTarget.value)}
+          />
+        {:else}
+          <span class="name">{tab.name}</span>
+        {/if}
         <button
           class="close"
           title={t('Close tab')}
@@ -202,6 +245,18 @@
   }
   .tab.dragging {
     opacity: 0.4;
+  }
+  .rename {
+    width: 140px;
+    min-width: 0;
+    padding: 1px 4px;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: var(--fg);
+    font: inherit;
+    outline: none;
+    user-select: text;
   }
   .name {
     overflow: hidden;

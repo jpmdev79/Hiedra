@@ -226,6 +226,10 @@ export function RenameBranch(arg1, arg2, arg3) {
   return window['go']['main']['App']['RenameBranch'](arg1, arg2, arg3);
 }
 
+export function RenameTab(arg1, arg2) {
+  return window['go']['main']['App']['RenameTab'](arg1, arg2);
+}
+
 export function Reset(arg1, arg2, arg3) {
   return window['go']['main']['App']['Reset'](arg1, arg2, arg3);
 }

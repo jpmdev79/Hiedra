@@ -115,6 +115,9 @@ view (selector next to the branch, in the header):
 ### Multiple repositories
 
 - **Tabs**, one per repository, restored when you reopen the app.
+- **Rename a tab** (double-click it, or right-click → *Rename tab…*) when the
+  folder name alone doesn't say which project it is (`back`, `front`…). The
+  name is remembered for that repository, also in the recent list.
 - **Recent repositories** on the welcome screen and in the "+" button.
 
 ### Language

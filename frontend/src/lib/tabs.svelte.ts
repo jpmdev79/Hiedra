@@ -77,5 +77,15 @@ export async function moveTab(id: string, to: number) {
   await App.MoveTab(id, to)
 }
 
+// Gives a repository a custom tab name ('' restores the folder name).
+export async function renameTab(id: string, name: string) {
+  const t = (await App.RenameTab(id, name)) as unknown as Tab
+  const tab = tabs.list.find((x) => x.id === id)
+  if (tab) tab.name = t.name
+}
+
+// Folder name of a repository, the tab name it has unless renamed.
+export const folderName = (path: string) => path.split(/[\\/]/).pop() || path
+
 export const recents = () => App.Recents() as unknown as Promise<Recent[]>
 export const forgetRecent = (path: string) => App.ForgetRecent(path)
