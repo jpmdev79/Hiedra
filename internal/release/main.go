@@ -8,7 +8,8 @@
 //
 // It bumps the version (build/config.yml and its copies in the macOS and
 // Windows metadata), commits and tags "Release vX.Y.Z", builds Linux and
-// Windows with `wails3 build` (macOS needs a Mac: pass its zip with -mac),
+// Windows with `wails3 build` (macOS is built by .github/workflows/macos.yml
+// once the release is published, or pass a zip built on a Mac with -mac),
 // writes SHA256SUMS, shows a summary and, once confirmed, creates a draft
 // release with the files attached, pushes main and the tag and publishes
 // the draft. If it stops before pushing, the draft, commit and tag are
@@ -193,7 +194,7 @@ func run(version, notesFile, macZip string, dryRun bool) error {
 		fmt.Printf("  %-28s %6.1f MB\n", f, float64(info.Size())/(1<<20))
 	}
 	if macZip == "" {
-		fmt.Println("  (no macOS: Macs will see the notice with a link to the release page)")
+		fmt.Println("  (macOS: the \"macOS build\" GitHub workflow adds it a few minutes after publishing)")
 	}
 	fmt.Printf("\nNotes:\n%s\n\n", indent(notes))
 	fmt.Println("This will:")

@@ -424,7 +424,8 @@ The build tasks are in `Taskfile.yml` and `build/*/Taskfile.yml`
 (`wails3 task --list` shows them).
 
 The macOS version **can only be built on a Mac** (Wails does not
-cross-compile to macOS):
+cross-compile to macOS); releases get it from a GitHub workflow (see
+[Publishing a release](#publishing-a-release)). On your own Mac:
 
 ```sh
 wails3 task darwin:package:universal
@@ -469,8 +470,15 @@ The command:
    draft or an upload fails, it deletes the draft and undoes the commit and
    the tag, so nothing is published.
 
-To include macOS, build the `.zip` on a Mac (see above) and add it with
-`-mac hiedra-macos-universal.zip`.
+macOS is added by the **macOS build** GitHub workflow
+(`.github/workflows/macos.yml`): when the release is published, it builds
+`Hiedra.app` on a GitHub Mac, uploads `hiedra-macos-universal.zip` and adds
+its line to `SHA256SUMS`. It takes a few minutes, during which Macs simply
+don't see the update yet. If it fails, run it again from the *Actions* tab
+(*Run workflow*, with the tag, e.g. `v2.1.0`); without a tag it only builds
+and leaves the zip as an artifact of the run, which is a way to check the Mac
+build. You can still attach a zip built on your own Mac with
+`-mac hiedra-macos-universal.zip`; the workflow then replaces it.
 
 To test an update end to end without publishing, serve `dist/vX.Y.Z/` along
 with a `latest.json` in the format of GitHub's releases API and start Hiedra

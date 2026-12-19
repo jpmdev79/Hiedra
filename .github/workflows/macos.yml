@@ -1,0 +1,82 @@
+# Builds Hiedra.app for macOS (Intel + Apple Silicon) on a GitHub Mac and
+# attaches it to the release, since `go run ./internal/release` can only
+# build Linux and Windows. Installed Macs see the update once the zip and
+# its line in SHA256SUMS are there (a few minutes after publishing).
+#
+# Run it by hand from the Actions tab to retry a release (give its tag) or
+# just to check that the Mac build works (no tag: the zip is left as an
+# artifact of the run).
+name: macOS build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to attach the build to (e.g. v2.6.0); empty builds only
+        required: false
+
+permissions:
+  contents: write # upload release assets
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      ASSET: hiedra-macos-universal.zip
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install the Wails CLI (the version go.mod uses)
+        run: go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
+
+      - name: Build Hiedra.app
+        run: wails3 task darwin:package:universal
+
+      - name: Check the bundle
+        run: |
+          lipo -archs bin/Hiedra.app/Contents/MacOS/Hiedra
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' bin/Hiedra.app/Contents/Info.plist)
+          echo "Hiedra $version"
+          if [ -n "$TAG" ] && [ "v$version" != "$TAG" ]; then
+            echo "::error::Info.plist says $version but the release is $TAG"
+            exit 1
+          fi
+          git status --porcelain # anything here shows up as "local changes" in About
+
+      - name: Zip
+        run: ditto -c -k --keepParent bin/Hiedra.app "$ASSET"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ASSET }}
+          path: ${{ env.ASSET }}
+
+      # The zip goes up first: the app only offers the update once
+      # SHA256SUMS lists it.
+      - name: Attach to the release
+        if: env.TAG != ''
+        run: |
+          gh release upload "$TAG" "$ASSET" --clobber
+          gh release download "$TAG" --pattern SHA256SUMS --clobber
+          grep -v "  $ASSET\$" SHA256SUMS > SHA256SUMS.new || true
+          shasum -a 256 "$ASSET" >> SHA256SUMS.new
+          mv SHA256SUMS.new SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --clobber
