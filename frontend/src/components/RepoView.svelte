@@ -9,7 +9,7 @@
   import Sidebar from './Sidebar.svelte'
   import MergeEditor from './MergeEditor.svelte'
   import * as act from '../lib/actions'
-  import { remote, fetchAll, pull, push } from '../lib/remote.svelte'
+  import { remote, fetchAll, refreshFetch, pull, push } from '../lib/remote.svelte'
   import { relativeDate } from '../lib/format'
 
   import FileHistory from './FileHistory.svelte'
@@ -75,6 +75,19 @@
     } catch (e) {
       if (id === seq) error = String(e)
     }
+  }
+
+  // F5 and the refresh button also fetch, so Pull and Push show what is
+  // pending on the remote; automatic refreshes never touch the network.
+  async function reload() {
+    if (history?.remotes?.length) await refreshFetch()
+    await refresh()
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key !== 'F5') return
+    e.preventDefault() // the webview would reload the whole app
+    if (!remote.busy) reload()
   }
 
   let statusSeq = 0
@@ -151,6 +164,8 @@
   )
 </script>
 
+<svelte:window {onkeydown} />
+
 <div class="repo-view">
   <header>
     {#if history}
@@ -200,7 +215,9 @@
       </div>
     {/if}
     <button class="refresh" onclick={() => (settingsOpen = true)} title={t('Git settings')}><Icon name="gear" /></button>
-    <button class="refresh" onclick={refresh} title={t('Refresh')}><Icon name="refresh" /></button>
+    <button class="refresh" disabled={!!remote.busy} onclick={reload} title={t('Refresh and fetch (F5)')}>
+      {#if remote.busy === 'fetch'}<span class="spin"></span>{:else}<Icon name="refresh" />{/if}
+    </button>
   </header>
 
   {#if history?.op.kind}
@@ -365,8 +382,11 @@
     display: grid;
     place-items: center;
   }
-  .refresh:hover {
+  .refresh:hover:not(:disabled) {
     background: var(--bg-hover);
+  }
+  .refresh:disabled {
+    cursor: default;
   }
   .stage {
     flex: 1;

@@ -251,7 +251,7 @@ const es: Record<string, string> = {
   'Publish the branch to a remote': 'Publicar la rama en un remoto',
   'Publish': 'Publicar',
   'Git settings': 'Configuración de git',
-  'Refresh': 'Refrescar',
+  'Refresh and fetch (F5)': 'Refrescar y hacer fetch (F5)',
   '{op} in progress:': '{op} en curso',
   '{theirs} onto {ours}': 'de {theirs} sobre {ours}',
   '{theirs} into {ours}': 'de {theirs} en {ours}',

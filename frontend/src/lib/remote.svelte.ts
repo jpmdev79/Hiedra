@@ -87,6 +87,15 @@ export async function fetchAll() {
   else notify('info', t('Fetch completed.'))
 }
 
+// Fetch without asking, for an explicit refresh (F5 or the refresh
+// button) to bring the ↑↓ counters up to date. The command is still
+// logged in the console.
+export async function refreshFetch() {
+  if (remote.busy) return
+  const err = await exec('fetch', api.fetchAll)
+  if (err) fail(err)
+}
+
 export async function pull(h: History, mode: PullMode = 'ff-only') {
   const b = current(h)
   if (!b) return notify('error', t('HEAD is detached: check out a branch to pull.'))
