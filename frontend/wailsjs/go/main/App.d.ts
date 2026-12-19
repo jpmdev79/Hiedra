@@ -95,9 +95,9 @@ export function Publish(arg1:string,arg2:string):Promise<void>;
 
 export function PublishPlan(arg1:string,arg2:string):Promise<string>;
 
-export function Pull(arg1:string,arg2:string):Promise<void>;
+export function Pull(arg1:string):Promise<void>;
 
-export function PullPlan(arg1:string,arg2:string):Promise<string>;
+export function PullPlan(arg1:string):Promise<string>;
 
 export function Push(arg1:string):Promise<void>;
 

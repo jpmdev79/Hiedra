@@ -39,6 +39,22 @@ const (
 	PullMerge  PullMode = "merge"
 )
 
+// ConfiguredPullMode follows pull.rebase as git resolves it (repository
+// first, then global and system): rebase when it is true (or merges,
+// interactive), merge when it is false or unset.
+func (r *Repo) ConfiguredPullMode(ctx context.Context) PullMode {
+	out, _ := r.read(ctx, "config", "--default", "false", "--get", "pull.rebase")
+	return pullModeFor(string(out))
+}
+
+func pullModeFor(value string) PullMode {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "false", "no", "off", "0":
+		return PullMerge
+	}
+	return PullRebase
+}
+
 // PullCmd fetches the current branch's upstream and integrates it.
 func PullCmd(mode PullMode) Cmd {
 	flag := "--ff-only"

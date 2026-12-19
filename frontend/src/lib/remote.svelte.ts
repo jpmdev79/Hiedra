@@ -1,23 +1,12 @@
 // Fetch, pull, push and publish. Every action that talks to a remote is
 // confirmed first, showing the exact command the backend will run.
 import * as api from './api'
-import type { Branch, History, PullMode } from './api'
+import type { Branch, History } from './api'
 import { confirm } from './confirm.svelte'
 import { notify } from './notify.svelte'
 import { t, tn } from './i18n.svelte'
 
 export const remote = $state({ busy: '' }) // name of the running action
-
-// A function so the labels follow the current language.
-const pullModes = () => [
-  {
-    value: 'ff-only',
-    label: t('Fast-forward only'),
-    hint: t('Moves your branch up to the remote one. If you have commits the remote does not have, it does nothing.'),
-  },
-  { value: 'rebase', label: 'Rebase', hint: t('Puts your local commits on top of the remote ones. Linear history; rewrites your unpushed commits.') },
-  { value: 'merge', label: 'Merge', hint: t('If both sides have new commits, creates a merge commit joining them.') },
-]
 
 // Extra guidance for failures that aren't about the repository itself.
 export function explain(err: string): string {
@@ -96,44 +85,38 @@ export async function refreshFetch() {
   if (err) fail(err)
 }
 
-export async function pull(h: History, mode: PullMode = 'ff-only') {
+// Rebases or merges as pull.rebase says (repository config first, then
+// global); the backend picks the flag, the dialog shows the result.
+export async function pull(h: History) {
   const b = current(h)
   if (!b) return notify('error', t('HEAD is detached: check out a branch to pull.'))
   if (!b.upstream) return notify('error', t('{branch} has no upstream branch. Use Push to publish it.', { branch: b.name }))
-  const r = await confirm({
+  let plan: string
+  try {
+    plan = await api.pullPlan()
+  } catch (e) {
+    return fail(String(e).replace(/^Error: /, ''))
+  }
+  const how = plan.includes('--rebase')
+    ? t('pull.rebase is true: your local commits go on top of the remote ones.')
+    : t('pull.rebase is false or unset: if both sides have new commits, a merge commit joins them.')
+  const ok = await confirm({
     title: 'Pull',
-    message: t('Downloads the new commits from {upstream} (a fetch) and integrates them into {branch}, which does change.', {
-      upstream: b.upstream,
-      branch: b.name,
-    }),
+    message:
+      t('Downloads the new commits from {upstream} (a fetch) and integrates them into {branch}, which does change.', {
+        upstream: b.upstream,
+        branch: b.name,
+      }) +
+      ' ' +
+      how,
     action: 'Pull',
     danger: false,
-    choice: { label: t('How to integrate'), value: mode, options: pullModes() },
-    preview: (_v, _c, m) => api.pullPlan(m as PullMode).then((c) => [c]),
+    commands: [plan],
   })
-  if (!r) return
-  const err = await exec('pull', () => api.pull(r.choice as PullMode))
-  if (!err) return notify('info', t('{branch} updated from {upstream}.', { branch: b.name, upstream: b.upstream }))
-  if (/fast-forward/i.test(err) && r.choice === 'ff-only') {
-    // Diverged: offer the two ways to integrate.
-    const again = await confirm({
-      title: t('The branches have diverged'),
-      message: t('{branch} and {upstream} each have commits the other does not, so it cannot just fast-forward. Choose how to integrate them:', {
-        branch: b.name,
-        upstream: b.upstream,
-      }),
-      action: 'Pull',
-      danger: false,
-      choice: { label: t('How to integrate'), value: 'rebase', options: pullModes().slice(1) },
-      preview: (_v, _c, m) => api.pullPlan(m as PullMode).then((c) => [c]),
-    })
-    if (!again) return
-    const err2 = await exec('pull', () => api.pull(again.choice as PullMode))
-    if (err2) fail(err2)
-    else notify('info', t('{branch} updated from {upstream}.', { branch: b.name, upstream: b.upstream }))
-    return
-  }
-  fail(err)
+  if (!ok) return
+  const err = await exec('pull', api.pull)
+  if (err) fail(err)
+  else notify('info', t('{branch} updated from {upstream}.', { branch: b.name, upstream: b.upstream }))
 }
 
 export async function push(h: History) {

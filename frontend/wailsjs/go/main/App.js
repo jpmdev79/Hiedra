@@ -186,12 +186,12 @@ export function PublishPlan(arg1, arg2) {
   return window['go']['main']['App']['PublishPlan'](arg1, arg2);
 }
 
-export function Pull(arg1, arg2) {
-  return window['go']['main']['App']['Pull'](arg1, arg2);
+export function Pull(arg1) {
+  return window['go']['main']['App']['Pull'](arg1);
 }
 
-export function PullPlan(arg1, arg2) {
-  return window['go']['main']['App']['PullPlan'](arg1, arg2);
+export function PullPlan(arg1) {
+  return window['go']['main']['App']['PullPlan'](arg1);
 }
 
 export function Push(arg1) {

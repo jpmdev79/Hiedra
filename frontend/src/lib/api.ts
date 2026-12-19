@@ -198,12 +198,11 @@ export const resolveWith = (side: 'ours' | 'theirs', paths: string[]) => App.Res
 export const markResolved = (paths: string[]) => App.MarkResolved(cur(), paths)
 export const saveResolution = (path: string, content: string) => App.SaveResolution(cur(), path, content)
 
-export type PullMode = 'ff-only' | 'rebase' | 'merge'
 
 export const fetchPlan = () => App.FetchPlan(cur())
 export const fetchAll = () => App.Fetch(cur())
-export const pullPlan = (mode: PullMode) => App.PullPlan(cur(), mode)
-export const pull = (mode: PullMode) => App.Pull(cur(), mode)
+export const pullPlan = () => App.PullPlan(cur())
+export const pull = () => App.Pull(cur())
 export const pushPlan = () => App.PushPlan(cur())
 export const push = () => App.Push(cur())
 export const publishPlan = (remote: string) => App.PublishPlan(cur(), remote)

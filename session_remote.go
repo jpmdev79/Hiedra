@@ -44,7 +44,7 @@ func (s *Session) Fetch() error {
 	return s.repo.Run(ctx, git.FetchCmd())
 }
 
-func (s *Session) pullCmd(mode string) (git.Cmd, error) {
+func (s *Session) pullCmd() (git.Cmd, error) {
 	b, err := s.currentBranch()
 	if err != nil {
 		return git.Cmd{}, err
@@ -52,18 +52,19 @@ func (s *Session) pullCmd(mode string) (git.Cmd, error) {
 	if b.Upstream == "" {
 		return git.Cmd{}, errNoUpstream
 	}
-	return git.PullCmd(git.PullMode(mode)), nil
+	return git.PullCmd(s.repo.ConfiguredPullMode(s.ctx)), nil
 }
 
-// PullPlan returns the command Pull would run ("ff-only", "rebase", "merge").
-func (s *Session) PullPlan(mode string) (string, error) {
-	c, err := s.pullCmd(mode)
+// PullPlan returns the command Pull would run, rebasing or merging as
+// pull.rebase says.
+func (s *Session) PullPlan() (string, error) {
+	c, err := s.pullCmd()
 	return c.String(), err
 }
 
 // Pull integrates the upstream branch into the current one.
-func (s *Session) Pull(mode string) error {
-	c, err := s.pullCmd(mode)
+func (s *Session) Pull() error {
+	c, err := s.pullCmd()
 	if err != nil {
 		return err
 	}

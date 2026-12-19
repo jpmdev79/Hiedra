@@ -350,23 +350,23 @@ func (a *App) PublishPlan(id string, remote string) (r0 string, r1 error) {
 }
 
 // Pull forwards to Session.Pull on tab id.
-func (a *App) Pull(id string, mode string) (r0 error) {
+func (a *App) Pull(id string) (r0 error) {
 	s, err := a.session(id)
 	if err != nil {
 		r0 = err
 		return
 	}
-	return s.Pull(mode)
+	return s.Pull()
 }
 
 // PullPlan forwards to Session.PullPlan on tab id.
-func (a *App) PullPlan(id string, mode string) (r0 string, r1 error) {
+func (a *App) PullPlan(id string) (r0 string, r1 error) {
 	s, err := a.session(id)
 	if err != nil {
 		r1 = err
 		return
 	}
-	return s.PullPlan(mode)
+	return s.PullPlan()
 }
 
 // Push forwards to Session.Push on tab id.

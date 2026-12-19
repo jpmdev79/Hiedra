@@ -116,3 +116,17 @@ func TestLogHideRemotes(t *testing.T) {
 		t.Fatalf("all=%d local=%+v", len(all), local)
 	}
 }
+
+func TestPullModeFor(t *testing.T) {
+	for v, want := range map[string]PullMode{
+		"":         PullMerge,
+		"false\n":  PullMerge,
+		"no":       PullMerge,
+		"true\n":   PullRebase,
+		"merges\n": PullRebase,
+	} {
+		if got := pullModeFor(v); got != want {
+			t.Errorf("pullModeFor(%q) = %q, want %q", v, got, want)
+		}
+	}
+}
