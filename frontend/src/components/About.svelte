@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { About, CLIStatus, InstallCLI } from '../../wailsjs/go/main/App'
-  import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
+  import { About, CLIStatus, InstallCLI, OpenURL } from '../../wailsjs/go/main/App'
   import { fullDate } from '../lib/format'
   import { t } from '../lib/i18n.svelte'
   import Logo from './Logo.svelte'
@@ -72,7 +71,7 @@
       <p class="build code">{build}</p>
     {/if}
     {#if info}
-      <button class="link" onclick={() => BrowserOpenURL(info!.repo)} title={t('Open in browser')}>{info.repo}</button>
+      <button class="link" onclick={() => OpenURL(info!.repo)} title={t('Open in browser')}>{info.repo}</button>
     {/if}
     <div class="updates">
       {#if updates.checking}

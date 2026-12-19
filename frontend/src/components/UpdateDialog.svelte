@@ -1,9 +1,9 @@
 <script lang="ts">
   // Release notes of a newer Hiedra and, after the user confirms what will
   // be downloaded and replaced, the update itself.
-  import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
   import { updates, installUpdate } from '../lib/update.svelte'
   import { t } from '../lib/i18n.svelte'
+  import { OpenURL } from '../../wailsjs/go/main/App'
   import Icon from './Icon.svelte'
 
   const info = $derived(updates.info!)
@@ -48,7 +48,7 @@
     {#if updates.error}<p class="error">{updates.error}</p>{/if}
 
     <div class="buttons">
-      <button onclick={() => BrowserOpenURL(info.url)} disabled={!info.url}>{t('View on GitHub')}</button>
+      <button onclick={() => OpenURL(info.url)} disabled={!info.url}>{t('View on GitHub')}</button>
       <span class="spacer"></span>
       <button onclick={close} disabled={updates.installing}>{t('Later')}</button>
       {#if info.canInstall}
@@ -56,7 +56,7 @@
           {#if updates.installing}<span class="spin"></span> {t('Downloading…')}{:else}{t('Update and restart')}{/if}
         </button>
       {:else}
-        <button class="primary" bind:this={primary} onclick={() => BrowserOpenURL(info.url)}>{t('Open download page')}</button>
+        <button class="primary" bind:this={primary} onclick={() => OpenURL(info.url)}>{t('Open download page')}</button>
       {/if}
     </div>
   </div>

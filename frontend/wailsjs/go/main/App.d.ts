@@ -89,6 +89,8 @@ export function MoveTab(arg1:string,arg2:number):Promise<void>;
 
 export function OpenRepo(arg1:string):Promise<main.Tab>;
 
+export function OpenURL(arg1:string):Promise<void>;
+
 export function PickFolder():Promise<string>;
 
 export function Publish(arg1:string,arg2:string):Promise<void>;

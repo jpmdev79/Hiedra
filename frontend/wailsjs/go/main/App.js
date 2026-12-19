@@ -174,6 +174,10 @@ export function OpenRepo(arg1) {
   return window['go']['main']['App']['OpenRepo'](arg1);
 }
 
+export function OpenURL(arg1) {
+  return window['go']['main']['App']['OpenURL'](arg1);
+}
+
 export function PickFolder() {
   return window['go']['main']['App']['PickFolder']();
 }
