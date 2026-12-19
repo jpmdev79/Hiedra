@@ -177,6 +177,9 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault()
       openSearch()
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+      e.preventDefault()
+      setDetailHidden(!prefs.detailHidden)
     }
   }
 
@@ -237,7 +240,7 @@
       class="panel-toggle"
       class:on={!prefs.detailHidden}
       onclick={() => setDetailHidden(!prefs.detailHidden)}
-      title={prefs.detailHidden ? t('Show commit details') : t('Hide commit details')}
+      title={prefs.detailHidden ? t('Show commit details (Ctrl+B)') : t('Hide commit details (Ctrl+B)')}
     ><Icon name="panel" /></button>
   </div>
   <div class="header">
