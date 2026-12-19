@@ -1,4 +1,4 @@
-//go:build (linux || darwin) && !dev && !bindings
+//go:build (linux || darwin) && production
 
 package main
 

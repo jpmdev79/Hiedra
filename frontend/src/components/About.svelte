@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { About, CLIStatus, InstallCLI, OpenURL } from '../../wailsjs/go/main/App'
+  import { App } from '../lib/backend'
   import { fullDate } from '../lib/format'
   import { t } from '../lib/i18n.svelte'
   import Logo from './Logo.svelte'
@@ -17,7 +17,7 @@
   }
   let info = $state<Info | null>(null)
   $effect(() => {
-    About().then((a) => (info = a))
+    App.About().then((a) => (info = a))
   })
 
   // macOS: the terminal command is a link into the .app (see cli.go).
@@ -25,17 +25,17 @@
   let cliError = $state('')
   let installing = $state(false)
   $effect(() => {
-    CLIStatus().then((s) => (cli = s))
+    App.CLIStatus().then((s) => (cli = s))
   })
   async function installCLI() {
     installing = true
     cliError = ''
     try {
-      await InstallCLI()
+      await App.InstallCLI()
     } catch (e) {
       cliError = String(e)
     }
-    cli = await CLIStatus()
+    cli = await App.CLIStatus()
     installing = false
   }
 
@@ -71,7 +71,7 @@
       <p class="build code">{build}</p>
     {/if}
     {#if info}
-      <button class="link" onclick={() => OpenURL(info!.repo)} title={t('Open in browser')}>{info.repo}</button>
+      <button class="link" onclick={() => App.OpenURL(info!.repo)} title={t('Open in browser')}>{info.repo}</button>
     {/if}
     <div class="updates">
       {#if updates.checking}

@@ -3,7 +3,7 @@
 // (i18n/<lang>.ts, keyed by the English text) and falls back to English.
 // To add a language: copy i18n/es.ts, translate the values and list it in
 // `languages` and `catalogs`.
-import { SetLanguage } from '../../wailsjs/go/main/App'
+import { App } from './backend'
 import es from './i18n/es'
 
 export type Lang = 'en' | 'es'
@@ -58,7 +58,7 @@ export function tn(n: number, one: string, other: string, args?: Args): string {
 
 function apply() {
   document.documentElement.lang = i18n.lang
-  SetLanguage(i18n.lang).catch(() => {})
+  App.SetLanguage(i18n.lang).catch(() => {})
 }
 
 export function setLang(l: Lang) {
@@ -70,5 +70,5 @@ export function setLang(l: Lang) {
 }
 
 // Tell the backend before anything asks it for messages.
-export const langReady = SetLanguage(i18n.lang).catch(() => {})
+export const langReady = App.SetLanguage(i18n.lang).catch(() => {})
 document.documentElement.lang = i18n.lang

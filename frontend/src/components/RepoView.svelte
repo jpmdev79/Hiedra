@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { EventsOn } from '../../wailsjs/runtime/runtime'
+  import { Events } from '@wailsio/runtime'
   import { loadHistory, status as loadStatus, WIP, type History, type Status } from '../lib/api'
   import GraphView from './GraphView.svelte'
   import CommitDetail from './CommitDetail.svelte'
@@ -107,8 +107,8 @@
   $effect(() => {
     refresh()
     const offs = [
-      EventsOn('repo:changed', (tab: string) => tab === id && refresh()),
-      EventsOn('worktree:changed', (tab: string) => tab === id && refreshStatus()),
+      Events.On('repo:changed', (e) => e.data === id && refresh()),
+      Events.On('worktree:changed', (e) => e.data === id && refreshStatus()),
     ]
     return () => offs.forEach((off) => off())
   })

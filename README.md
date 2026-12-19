@@ -10,7 +10,7 @@ and paste into a terminal) along with its output, and every operation that is
 destructive or talks to a remote server shows you beforehand what it is about
 to run and asks for confirmation.
 
-Built with Go + [Wails v2](https://wails.io) and Svelte 5 + TypeScript. It uses
+Built with Go + [Wails 3](https://v3.wails.io) and Svelte 5 + TypeScript. It uses
 the `git` installed on your system, so it respects your configuration, your
 hooks and your credentials.
 
@@ -198,7 +198,7 @@ repositories inside WSL, the Linux version is a better fit.
 Requirements: `git`. Apple's comes with the Command Line Tools
 (`xcode-select --install`) and includes the keychain credential manager
 (`osxkeychain`). Homebrew's works too. Nothing else is needed: the window uses
-the system WebKit. It runs on Intel and Apple Silicon (macOS 10.13+).
+the system WebKit. It runs on Intel and Apple Silicon (macOS 12+).
 
 Download `hiedra-macos-universal.zip`, unzip it and move `Hiedra.app` to
 *Applications*. Since the app is not signed, the first time macOS will say it
@@ -297,7 +297,7 @@ Hiedra does not store passwords or tokens: it uses git's credential manager.
 
 ## Development
 
-Requirements: Go 1.25+, Node 20+ and the Wails CLI. Also, on Linux,
+Requirements: Go 1.25+, Node 20+ and the Wails 3 CLI (`wails3`). Also, on Linux,
 `build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`, and on macOS,
 the Xcode Command Line Tools (`xcode-select --install`).
 
@@ -355,16 +355,16 @@ node -v    # v20 or later
 If your Ubuntu already ships Node 20+ (`apt-cache policy nodejs`),
 `sudo apt install -y nodejs npm` works too.
 
-**5. Wails CLI** (v2, the same version `go.mod` uses):
+**5. Wails CLI** (v3, the same version `go.mod` uses):
 
 ```sh
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
-wails doctor
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+wails3 doctor
 ```
 
-`wails doctor` should list GTK, WebKit (`libwebkit2gtk-4.1-dev`), gcc,
-pkg-config and npm as installed. If it says `libwebkit2gtk-4.0-dev` is
-missing, ignore it: Hiedra uses 4.1 through the `webkit2_41` tag.
+`wails3 doctor` checks for GTK 4 and WebKitGTK 6.0, the Wails 3 default.
+Hiedra still builds against GTK 3 and WebKitGTK 4.1 (the `gtk3` tag, which
+the build adds by itself), so if it only reports those as missing, ignore it.
 
 **6. Clone the repository** inside the WSL file system (under `~`, not in
 `/mnt/c/...`, which is much slower):
@@ -375,21 +375,22 @@ git clone https://github.com/jpmdev79/hiedra.git
 cd hiedra
 ```
 
-**7. Build.** `wails build` installs the frontend dependencies
-(`npm install`), builds it and bundles it into the Go binary:
+**7. Build.** `wails3 build` installs the frontend dependencies
+(`npm install`), generates the bindings, builds the frontend and bundles it
+into the Go binary:
 
 ```sh
-wails build -clean -tags webkit2_41 -platform linux/amd64 -trimpath -ldflags "-s -w"
+wails3 build
 ```
 
-The result is a single executable at `build/bin/hiedra`. Try it with
-`./build/bin/hiedra -f .`
+The result is a single executable at `bin/hiedra`. Try it with
+`./bin/hiedra -f .`
 
 **8. Install** it into a folder in your PATH:
 
 ```sh
 mkdir -p ~/.local/bin
-cp build/bin/hiedra ~/.local/bin/hiedra
+cp bin/hiedra ~/.local/bin/hiedra
 hiedra ~/projects/some-repo
 ```
 
@@ -398,10 +399,8 @@ folder exists; if not, add it as in step 3.
 
 **Common problems**
 
-- `wails: command not found` or `go: command not found`: the `export PATH`
+- `wails3: command not found` or `go: command not found`: the `export PATH`
   from step 3 is missing, or you have not opened a new terminal.
-- `Package webkit2gtk-4.0 was not found`: you left out `-tags webkit2_41` in
-  `wails build` / `wails dev`.
 - `Package gtk+-3.0 was not found` or `gcc: not found`: step 2 is missing.
 - No window appears or you get `cannot open display`: WSLg is not active;
   repeat step 1 and check that `echo $DISPLAY $WAYLAND_DISPLAY` is not empty.
@@ -410,29 +409,31 @@ folder exists; if not, add it as in step 3.
 ### Other tasks
 
 ```sh
-# development with hot reload (also at http://localhost:34115)
-WAILS_DEV_ALLOWED_HOSTS=wails.localhost \
-  wails dev -tags webkit2_41 -appargs ~/projects/some-repo
+# development with hot reload (opens the saved tabs, or this repository)
+wails3 dev
 
 go test ./internal/...      # tests (they create temporary repos; they don't touch your ~/.gitconfig)
 go generate ./...           # after adding or changing exported Session methods
 
-# distribution builds
-wails build -clean -tags webkit2_41 -platform linux/amd64 -trimpath -ldflags "-s -w"
-wails build -platform windows/amd64 -trimpath -ldflags "-s -w" -o hiedra.exe
+# distribution builds, into bin/
+wails3 build                # Linux: bin/hiedra
+wails3 build GOOS=windows   # Windows: bin/hiedra.exe
 ```
+
+The build tasks are in `Taskfile.yml` and `build/*/Taskfile.yml`
+(`wails3 task --list` shows them).
 
 The macOS version **can only be built on a Mac** (Wails does not
 cross-compile to macOS):
 
 ```sh
-wails build -clean -platform darwin/universal -trimpath -ldflags "-s -w" -o Hiedra
-# produces build/bin/Hiedra.app (Intel + Apple Silicon); for the release:
-ditto -c -k --keepParent build/bin/Hiedra.app hiedra-macos-universal.zip
+wails3 task darwin:package:universal
+# produces bin/Hiedra.app (Intel + Apple Silicon); for the release:
+ditto -c -k --keepParent bin/Hiedra.app hiedra-macos-universal.zip
 ```
 
 The executable inside the bundle is `Hiedra.app/Contents/MacOS/Hiedra`. To use
-it on your own Mac, copy `build/bin/Hiedra.app` to `/Applications` (since you
+it on your own Mac, copy `bin/Hiedra.app` to `/Applications` (since you
 built it yourself, macOS does not quarantine it), open it and install the
 terminal command from *About Hiedra* (see [macOS](#macos)). Do it from the
 copy in `/Applications`: the link points at the app it was installed from.
@@ -451,11 +452,12 @@ go run ./internal/release 2.1.0                # or -dry-run to try it without p
 
 The command:
 
-1. Checks that the version is newer than the one in `wails.json`, that you are
+1. Checks that the version is newer than the one in `build/config.yml`, that you are
    on `main` with no uncommitted changes, that `main` is not behind `origin`
    and that the tag does not exist yet.
-2. Bumps the version in `wails.json`, makes the commit "Release v2.1.0" and
-   creates the tag.
+2. Bumps the version in `build/config.yml` and its copies in the macOS
+   `Info.plist` files and the Windows metadata, makes the commit
+   "Release v2.1.0" and creates the tag.
 3. Builds Linux and Windows into `dist/v2.1.0/` and generates `SHA256SUMS`.
 4. Shows you the files, the notes (the commit subjects since the previous
    release; use `-notes file.md` to write them yourself) and what it will do,
@@ -473,7 +475,7 @@ To include macOS, build the `.zip` on a Mac (see above) and add it with
 To test an update end to end without publishing, serve `dist/vX.Y.Z/` along
 with a `latest.json` in the format of GitHub's releases API and start Hiedra
 with `HIEDRA_UPDATE_API=http://localhost:8765/latest.json`. With that variable
-a `wails dev` build can be updated too.
+a `wails3 dev` build can be updated too.
 
 ### Structure
 
@@ -482,6 +484,8 @@ a `wails dev` build can be updated too.
 | `main.go`, `app.go` | Startup, tabs, recent repositories and persisted state |
 | `session*.go` | One open repository: everything the UI can do with it |
 | `app_bind_gen.go` | Generated by `internal/genbind`: wrappers with the tab id for Wails |
+| `frontend/bindings` | Generated by `wails3 generate bindings` (part of every build); `frontend/src/lib/backend.ts` wraps them |
+| `Taskfile.yml`, `build/` | Build tasks and assets; `build/config.yml` holds the version |
 | `internal/git` | Layer over the git CLI: reads, write commands and a log of every run |
 | `internal/graph` | Graph lane computation (pure and tested) |
 | `internal/watch` | Watches `.git` and the working tree with fsnotify |

@@ -1,6 +1,10 @@
+bin
 build/bin
+.task
+build/linux/appimage
+build/linux/hiedra.desktop
+*.syso
 node_modules
 frontend/dist
-frontend/package.json.md5
 dist
 .env

@@ -2,18 +2,18 @@ package main
 
 import (
 	_ "embed"
-	"encoding/json"
 	"runtime"
 	"runtime/debug"
 
 	"hiedra/internal/update"
 )
 
-// wails.json is the single source of the version: it also stamps the
-// Windows .exe metadata and the macOS Info.plist.
+// build/config.yml is the single source of the version (info.version); the
+// release script copies it into the Windows .exe metadata and the macOS
+// Info.plist.
 //
-//go:embed wails.json
-var wailsJSON []byte
+//go:embed build/config.yml
+var buildConfig []byte
 
 const repoURL = "https://github.com/" + update.Repo
 
@@ -28,14 +28,8 @@ type About struct {
 }
 
 func (a *App) About() About {
-	var cfg struct {
-		Info struct {
-			ProductVersion string `json:"productVersion"`
-		} `json:"info"`
-	}
-	_ = json.Unmarshal(wailsJSON, &cfg)
 	ab := About{
-		Version:  cfg.Info.ProductVersion,
+		Version:  update.ConfigVersion(buildConfig),
 		Platform: runtime.GOOS + "/" + runtime.GOARCH,
 		Repo:     repoURL,
 	}

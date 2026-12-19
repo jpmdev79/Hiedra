@@ -1,7 +1,7 @@
-// Typed wrappers over the generated Wails bindings. The generated model
-// classes are structurally identical to these interfaces; keeping our own
-// types means the UI compiles before `wails build` regenerates bindings.
-import * as App from '../../wailsjs/go/main/App'
+// Typed wrappers over the generated Wails bindings. The generated models
+// are structurally identical to these interfaces; keeping our own types
+// means the UI compiles before the bindings are regenerated.
+import { App } from './backend'
 import { tabs } from './tabs.svelte'
 
 // Every call goes to the tab that is active when it is made, so an
@@ -154,7 +154,7 @@ export const stage = (paths: string[]) => App.Stage(cur(), paths)
 export const stageAll = () => App.StageAll(cur())
 export const unstage = (paths: string[]) => App.Unstage(cur(), paths)
 export const unstageAll = () => App.UnstageAll(cur())
-export const discardPlan = (paths: string[]) => App.DiscardPlan(cur(), paths)
+export const discardPlan = (paths: string[]) => App.DiscardPlan(cur(), paths).then((c) => c ?? [])
 export const discard = (paths: string[]) => App.Discard(cur(), paths)
 export const hunkPlan = (diff: string, hunk: number, op: HunkOp) => App.HunkPlan(cur(), diff, hunk, op)
 export const applyHunk = (diff: string, hunk: number, op: HunkOp) => App.ApplyHunk(cur(), diff, hunk, op)
@@ -246,5 +246,5 @@ export interface ConfigChange {
 }
 
 export const config = () => App.Config(cur()) as unknown as Promise<ConfigEntry[]>
-export const configPlan = (changes: ConfigChange[]) => App.ConfigPlan(cur(), changes as any)
+export const configPlan = (changes: ConfigChange[]) => App.ConfigPlan(cur(), changes as any).then((c) => c ?? [])
 export const applyConfig = (changes: ConfigChange[]) => App.ApplyConfig(cur(), changes as any)

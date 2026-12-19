@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { WindowSetTitle } from '../wailsjs/runtime/runtime'
-  import { StartupError } from '../wailsjs/go/main/App'
+  import { Window } from '@wailsio/runtime'
+  import { App as Go } from './lib/backend'
   import { notify } from './lib/notify.svelte'
   import { tabs, loadTabs, activate, closeTab, pickAndOpen, openRepo, recents, moveTab, renameTab, folderName, type Tab } from './lib/tabs.svelte'
   import { openMenu, type MenuItem } from './lib/menu.svelte'
@@ -19,13 +19,13 @@
 
   $effect(() => {
     loadTabs()
-    langReady.then(StartupError).then((e) => e && notify('error', e))
+    langReady.then(Go.StartupError).then((e) => e && notify('error', e))
     startUpdateChecks()
   })
 
   $effect(() => {
     const t = tabs.list.find((t) => t.id === tabs.active)
-    WindowSetTitle(t ? `Hiedra — ${t.name}` : 'Hiedra')
+    Window.SetTitle(t ? `Hiedra — ${t.name}` : 'Hiedra')
   })
 
   async function addMenu(e: MouseEvent) {

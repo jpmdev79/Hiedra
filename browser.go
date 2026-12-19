@@ -6,12 +6,14 @@ import (
 	"os/exec"
 	"runtime"
 
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // OpenURL opens an http(s) link in the default browser. Under WSL there is
 // usually no xdg-open (what Wails uses on Linux), so the link goes to the
 // Windows browser instead.
+//
+// Wails 3 also opens links with xdg-open on Linux.
 func (a *App) OpenURL(link string) {
 	u, err := url.Parse(link)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
@@ -34,5 +36,5 @@ func (a *App) OpenURL(link string) {
 			}
 		}
 	}
-	wruntime.BrowserOpenURL(a.ctx, link)
+	application.Get().Browser.OpenURL(link)
 }

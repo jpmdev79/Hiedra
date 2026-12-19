@@ -9,11 +9,7 @@ import (
 	"os/exec"
 	"runtime"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/menu"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/linux"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"hiedra/internal/git"
 	"hiedra/internal/i18n"
@@ -72,46 +68,45 @@ func main() {
 	}
 	app := NewApp(initial, startupErr)
 
+	wapp := application.New(application.Options{
+		Name:        "Hiedra",
+		Description: "Visual git client",
+		Services:    []application.Service{application.NewService(app)},
+		Assets:      application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		Mac:         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		Linux: application.LinuxOptions{
+			// app_id under Wayland: lets the desktop (and WSLg) match
+			// hiedra.desktop for the taskbar icon, which Wayland takes from
+			// there rather than from the window.
+			ProgramName: "hiedra",
+		},
+	})
+
 	// macOS only wires Cmd+C/V/X/A/Z and Cmd+Q through the app and Edit
 	// menus; elsewhere a menu would add a menu bar.
-	var appMenu *menu.Menu
 	if runtime.GOOS == "darwin" {
-		appMenu = menu.NewMenuFromItems(menu.AppMenu(), menu.EditMenu())
+		menu := application.NewMenu()
+		menu.AddRole(application.AppMenu)
+		menu.AddRole(application.EditMenu)
+		wapp.Menu.SetApplicationMenu(menu)
 	}
 
-	// On Linux, Wails turns a zero max size into the size of the monitor the
-	// window was created on, so maximising on a larger monitor (e.g. under
-	// WSLg) leaves it pinned to the top-left corner at the smaller size.
-	var maxWidth, maxHeight int
-	if runtime.GOOS == "linux" {
-		maxWidth, maxHeight = 16384, 16384
-	}
-
-	err := wails.Run(&options.App{
+	wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Hiedra",
 		Width:            1400,
 		Height:           900,
 		MinWidth:         800,
 		MinHeight:        500,
-		MaxWidth:         maxWidth,
-		MaxHeight:        maxHeight,
-		AssetServer:      &assetserver.Options{Assets: assets},
-		BackgroundColour: &options.RGBA{R: 30, G: 33, B: 41, A: 255},
-		OnStartup:        app.startup,
-		OnShutdown:       app.shutdown,
-		Bind:             []interface{}{app},
-		Menu:             appMenu,
-		Linux: &linux.Options{
+		BackgroundColour: application.NewRGB(30, 33, 41),
+		URL:              "/",
+		Linux: application.LinuxWindow{
 			Icon: icon,
-			// app_id under Wayland: lets the desktop (and WSLg) match
-			// hiedra.desktop for the taskbar icon, which Wayland takes from
-			// there rather than from the window.
-			ProgramName: "hiedra",
-			// What Wails uses when Linux options are nil; keep it.
-			WebviewGpuPolicy: linux.WebviewGpuPolicyNever,
+			// What Wails 2 used by default; keep it.
+			WebviewGpuPolicy: application.WebviewGpuPolicyNever,
 		},
 	})
-	if err != nil {
+
+	if err := wapp.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "hiedra:", err)
 		os.Exit(1)
 	}

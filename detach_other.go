@@ -1,7 +1,7 @@
-//go:build !((linux || darwin) && !dev && !bindings)
+//go:build !((linux || darwin) && production)
 
 package main
 
-// detach is a no-op under `wails dev`, binding generation and on Windows,
-// where a GUI binary doesn't hold the console anyway.
+// detach is a no-op outside release builds (`wails3 dev`, `go run`) and on
+// Windows, where a GUI binary doesn't hold the console anyway.
 func detach([]string) (bool, error) { return false, nil }

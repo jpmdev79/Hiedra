@@ -102,7 +102,7 @@ func TestInstallBundle(t *testing.T) {
 	os.MkdirAll(filepath.Join(target, "Contents", "MacOS"), 0o755)
 	os.WriteFile(filepath.Join(target, "Contents", "MacOS", "hiedra"), []byte("old"), 0o755)
 
-	// What `ditto -c -k --keepParent build/bin/hiedra.app` produces: the
+	// What `ditto -c -k --keepParent bin/Hiedra.app` produces: the
 	// bundle (named after the build, not the install) at the top level.
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)

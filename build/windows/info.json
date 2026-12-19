@@ -1,15 +1,15 @@
 {
 	"fixed": {
-		"file_version": "{{.Info.ProductVersion}}"
+		"file_version": "2.5.0"
 	},
 	"info": {
-		"0000": {
-			"ProductVersion": "{{.Info.ProductVersion}}",
-			"CompanyName": "{{.Info.CompanyName}}",
-			"FileDescription": "{{.Info.ProductName}}",
-			"LegalCopyright": "{{.Info.Copyright}}",
-			"ProductName": "{{.Info.ProductName}}",
-			"Comments": "{{.Info.Comments}}"
+		"0409": {
+			"ProductVersion": "2.5.0",
+			"CompanyName": "Jose Puchades",
+			"FileDescription": "Hiedra",
+			"LegalCopyright": "© 2026, Jose Puchades",
+			"ProductName": "Hiedra",
+			"Comments": "Visual git client that shows you the exact command behind every click"
 		}
 	}
 }

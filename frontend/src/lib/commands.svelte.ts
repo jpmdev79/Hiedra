@@ -1,5 +1,5 @@
 // Live feed of git commands run by the backend, for the console.
-import { EventsOn } from '../../wailsjs/runtime/runtime'
+import { Events } from '@wailsio/runtime'
 import { commandLog, type CommandEvent } from './api'
 import { tabs } from './tabs.svelte'
 
@@ -33,7 +33,10 @@ let subscribed = false
 export async function loadCommands() {
   if (!subscribed) {
     subscribed = true
-    EventsOn('git:command', (id: string, ev: CommandEvent) => id === tabs.active && upsert(ev))
+    Events.On('git:command', (e) => {
+      const [id, ev] = e.data as [string, CommandEvent]
+      if (id === tabs.active) upsert(ev)
+    })
   }
   const id = tabs.active
   commands.list = []

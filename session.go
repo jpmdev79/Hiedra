@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"hiedra/internal/git"
 	"hiedra/internal/graph"
@@ -18,7 +18,7 @@ import (
 // apart.
 type Session struct {
 	id   string
-	ctx  context.Context // the app's context, for runtime events
+	ctx  context.Context // the app's context
 	repo *git.Repo
 	log  commandLog
 
@@ -48,7 +48,7 @@ func newSession(ctx context.Context, id string, repo *git.Repo) *Session {
 	s := &Session{id: id, ctx: ctx, repo: repo}
 	repo.Observe(func(ev git.Event) {
 		s.log.record(ev)
-		runtime.EventsEmit(ctx, "git:command", id, ev)
+		emit("git:command", id, ev)
 	})
 	w, err := watch.Start(repo.GitDir, func() { s.emit("repo:changed") })
 	if err != nil {
@@ -60,7 +60,15 @@ func newSession(ctx context.Context, id string, repo *git.Repo) *Session {
 }
 
 func (s *Session) emit(event string) {
-	runtime.EventsEmit(s.ctx, event, s.id)
+	emit(event, s.id)
+}
+
+// emit sends an event to the frontend; with several values its data is
+// the list of them.
+func emit(event string, data ...any) {
+	if app := application.Get(); app != nil {
+		app.Event.Emit(event, data...)
+	}
 }
 
 // close stops the watchers; the session must not be used afterwards.

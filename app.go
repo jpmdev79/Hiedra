@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"hiedra/internal/git"
 	"hiedra/internal/i18n"
@@ -79,7 +79,8 @@ func (a *App) StartupError() string { return a.startupErr }
 // UI (a locale such as "es"; unsupported ones fall back to English).
 func (a *App) SetLanguage(lang string) { i18n.Set(lang) }
 
-func (a *App) startup(ctx context.Context) {
+// ServiceStartup runs when Wails starts, before the window loads.
+func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	a.ctx = ctx
 	if exe, err := os.Executable(); err == nil {
 		if exe, err = filepath.EvalSymlinks(exe); err == nil {
@@ -105,14 +106,17 @@ func (a *App) startup(ctx context.Context) {
 		a.state.Active = a.state.Tabs[0]
 	}
 	a.saveState()
+	return nil
 }
 
-func (a *App) shutdown(context.Context) {
+// ServiceShutdown runs when the app quits.
+func (a *App) ServiceShutdown() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for _, s := range a.sessions {
 		s.close()
 	}
+	return nil
 }
 
 func (a *App) session(id string) (*Session, error) {
@@ -266,10 +270,12 @@ func (a *App) ForgetRecent(path string) {
 // PickFolder shows a native folder chooser; "" when cancelled.
 func (a *App) PickFolder() (string, error) {
 	home, _ := os.UserHomeDir()
-	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
-		Title:            i18n.T("Open repository"),
-		DefaultDirectory: home,
-	})
+	return application.Get().Dialog.OpenFile().
+		SetTitle(i18n.T("Open repository")).
+		SetDirectory(home).
+		CanChooseDirectories(true).
+		CanChooseFiles(false).
+		PromptForSingleSelection()
 }
 
 // touchRecent moves root to the front of the recent list. Caller holds mu.

@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"strings"
 
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"hiedra/internal/i18n"
 	"hiedra/internal/update"
@@ -54,8 +54,8 @@ func (a *App) CheckUpdate() (*UpdateInfo, error) {
 		return info, nil
 	}
 	info.Reason = func() string {
-		if wruntime.Environment(a.ctx).BuildType == "dev" && os.Getenv(updateAPIEnv) == "" {
-			return i18n.T("This is a development build (wails dev).")
+		if application.Get().Env.Info().Debug && os.Getenv(updateAPIEnv) == "" {
+			return i18n.T("This is a development build (wails3 dev).")
 		}
 		name := update.AssetName(runtime.GOOS, runtime.GOARCH)
 		if info.Asset = rel.Assets[name]; name == "" || info.Asset == "" {
@@ -142,6 +142,6 @@ func (a *App) restart(target string) error {
 		return i18n.Errorf("Hiedra was updated but could not restart (open it again): %w", err)
 	}
 	cmd.Process.Release()
-	wruntime.Quit(a.ctx)
+	application.Get().Quit()
 	return nil
 }

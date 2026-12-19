@@ -6,8 +6,9 @@
 // GITHUB_TOKEN can also go in a .env file at the repository root
 // (GITHUB_TOKEN=github_pat_…), which git ignores.
 //
-// It bumps the version in wails.json, commits and tags "Release vX.Y.Z",
-// builds Linux and Windows (macOS needs a Mac: pass its zip with -mac),
+// It bumps the version (build/config.yml and its copies in the macOS and
+// Windows metadata), commits and tags "Release vX.Y.Z", builds Linux and
+// Windows with `wails3 build` (macOS needs a Mac: pass its zip with -mac),
 // writes SHA256SUMS, shows a summary and, once confirmed, creates a draft
 // release with the files attached, pushes main and the tag and publishes
 // the draft. If it stops before pushing, the draft, commit and tag are
@@ -57,7 +58,52 @@ func main() {
 	}
 }
 
-var versionRe = regexp.MustCompile(`"productVersion":\s*"([^"]*)"`)
+const configFile = "build/config.yml"
+
+// versionCopies are the files that repeat the version of build/config.yml,
+// each with the pattern around it ($1 and $2 are kept).
+var versionCopies = []struct {
+	file string
+	re   *regexp.Regexp
+}{
+	{"build/darwin/Info.plist", regexp.MustCompile(`(<key>CFBundle(?:Short)?Version(?:String)?</key>\s*<string>)[^<]*(</string>)`)},
+	{"build/darwin/Info.dev.plist", regexp.MustCompile(`(<key>CFBundle(?:Short)?Version(?:String)?</key>\s*<string>)[^<]*(</string>)`)},
+	{"build/windows/info.json", regexp.MustCompile(`("(?:file_version|ProductVersion)":\s*")[^"]*(")`)},
+	{"build/windows/wails.exe.manifest", regexp.MustCompile(`(name="com\.wails\.Hiedra" version=")[^"]*(")`)},
+}
+
+// versionFiles lists build/config.yml and its copies.
+func versionFiles() []string {
+	files := []string{configFile}
+	for _, c := range versionCopies {
+		files = append(files, c.file)
+	}
+	return files
+}
+
+// setVersion writes version into build/config.yml and its copies.
+func setVersion(cfg []byte, version string) error {
+	if err := os.WriteFile(configFile, update.SetConfigVersion(cfg, version), 0o644); err != nil {
+		return err
+	}
+	for _, c := range versionCopies {
+		b, err := os.ReadFile(c.file)
+		if err != nil {
+			return err
+		}
+		if !c.re.Match(b) {
+			return fmt.Errorf("%s: no version found to update", c.file)
+		}
+		v := version
+		if strings.HasSuffix(c.file, ".manifest") {
+			v += ".0" // Windows wants four numbers
+		}
+		if err := os.WriteFile(c.file, c.re.ReplaceAll(b, []byte("${1}"+v+"${2}")), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 func run(version, notesFile, macZip string, dryRun bool) error {
 	tag := "v" + version
@@ -70,15 +116,14 @@ func run(version, notesFile, macZip string, dryRun bool) error {
 	}
 
 	// --- checks -----------------------------------------------------------
-	cfg, err := os.ReadFile("wails.json")
+	cfg, err := os.ReadFile(configFile)
 	if err != nil {
 		return fmt.Errorf("run it from the repository root: %w", err)
 	}
-	m := versionRe.FindSubmatch(cfg)
-	if m == nil {
-		return errors.New("wails.json has no productVersion")
+	current := update.ConfigVersion(cfg)
+	if current == "" {
+		return errors.New(configFile + " has no info.version")
 	}
-	current := string(m[1])
 	if !update.Newer(version, current) {
 		return fmt.Errorf("%s is not newer than the current version (%s)", version, current)
 	}
@@ -110,10 +155,6 @@ func run(version, notesFile, macZip string, dryRun bool) error {
 
 	// --- prepare: version commit, tag, builds -------------------------------
 	fmt.Printf("Preparing Hiedra %s (currently %s)…\n", version, current)
-	cfg = versionRe.ReplaceAll(cfg, []byte(`"productVersion": "`+version+`"`))
-	if err := os.WriteFile("wails.json", cfg, 0o644); err != nil {
-		return err
-	}
 	prepared := false
 	undo := func() {
 		fmt.Println("Undoing the release commit and tag…")
@@ -121,10 +162,14 @@ func run(version, notesFile, macZip string, dryRun bool) error {
 			sh("git", "tag", "-d", tag)
 			sh("git", "reset", "-q", "--keep", "HEAD~1")
 		} else {
-			sh("git", "checkout", "--", "wails.json")
+			sh("git", append([]string{"checkout", "--"}, versionFiles()...)...)
 		}
 	}
-	if err := sh("git", "commit", "-q", "-m", "Release "+tag, "--", "wails.json"); err != nil {
+	if err := setVersion(cfg, version); err != nil {
+		undo()
+		return err
+	}
+	if err := sh("git", append([]string{"commit", "-q", "-m", "Release " + tag, "--"}, versionFiles()...)...); err != nil {
 		undo()
 		return err
 	}
@@ -221,24 +266,25 @@ func build(dir, macZip string) ([]string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
+	os.RemoveAll("bin")
 	steps := []struct {
 		args []string
-		out  string // in build/bin
+		out  string // in bin
 		name string
 	}{
-		{[]string{"build", "-clean", "-tags", "webkit2_41", "-platform", "linux/amd64", "-trimpath", "-ldflags", "-s -w"}, "hiedra", update.AssetName("linux", "amd64")},
-		{[]string{"build", "-platform", "windows/amd64", "-trimpath", "-ldflags", "-s -w", "-o", "hiedra.exe"}, "hiedra.exe", update.AssetName("windows", "amd64")},
+		{[]string{"build", "GOOS=linux", "ARCH=amd64"}, "hiedra", update.AssetName("linux", "amd64")},
+		{[]string{"build", "GOOS=windows", "ARCH=amd64"}, "hiedra.exe", update.AssetName("windows", "amd64")},
 	}
 	var names []string
 	for _, s := range steps {
 		fmt.Println("Building", s.name, "…")
-		cmd := exec.Command("wails", s.args...)
+		cmd := exec.Command("wails3", s.args...)
 		var log bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &log, &log
 		if err := cmd.Run(); err != nil {
-			return nil, fmt.Errorf("wails %s: %w\n%s", strings.Join(s.args, " "), err, log.String())
+			return nil, fmt.Errorf("wails3 %s: %w\n%s", strings.Join(s.args, " "), err, log.String())
 		}
-		if err := copyFile(filepath.Join("build", "bin", s.out), filepath.Join(dir, s.name)); err != nil {
+		if err := copyFile(filepath.Join("bin", s.out), filepath.Join(dir, s.name)); err != nil {
 			return nil, err
 		}
 		names = append(names, s.name)

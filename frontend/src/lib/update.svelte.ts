@@ -1,6 +1,6 @@
 // New releases: checked at start and every 6 hours; the tab bar shows a
 // notice and the update dialog installs them.
-import { CheckUpdate, InstallUpdate } from '../../wailsjs/go/main/App'
+import { App } from './backend'
 
 export interface UpdateInfo {
   current: string
@@ -30,7 +30,7 @@ export async function checkUpdate(manual = false) {
   if (updates.checking || updates.installing) return
   updates.checking = true
   try {
-    updates.info = (await CheckUpdate()) as unknown as UpdateInfo
+    updates.info = (await App.CheckUpdate()) as unknown as UpdateInfo
     updates.error = ''
   } catch (e) {
     if (manual) updates.error = String(e)
@@ -52,7 +52,7 @@ export async function installUpdate() {
   updates.installing = true
   updates.error = ''
   try {
-    await InstallUpdate()
+    await App.InstallUpdate()
   } catch (e) {
     updates.error = String(e)
   } finally {

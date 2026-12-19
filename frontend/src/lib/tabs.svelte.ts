@@ -1,6 +1,6 @@
 // Open repositories (tabs). Only the active tab is mounted; per-tab UI state
 // worth keeping across switches (selection) lives here.
-import * as App from '../../wailsjs/go/main/App'
+import { App } from './backend'
 import { notify } from './notify.svelte'
 
 export interface Tab {

@@ -24,7 +24,7 @@ var es = map[string]string{
 
 	// update.go
 	"could not check for the latest version: %w":                   "no se pudo consultar la última versión: %w",
-	"This is a development build (wails dev).":                     "Es una versión de desarrollo (wails dev).",
+	"This is a development build (wails3 dev).":                    "Es una versión de desarrollo (wails3 dev).",
 	"Version %s has no download for %s/%s yet.":                    "La versión %s aún no tiene descarga para %s/%s.",
 	"The release has no %s to verify the download.":                "La versión no trae %s para verificar la descarga.",
 	"Cannot replace the current installation: %v":                  "No se puede reemplazar la instalación actual: %v",
